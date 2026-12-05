@@ -3,7 +3,7 @@ var SHEET_ID    = '1ZSSLnRa46FLOp7CpyGaTfS3huhKiren0oaOO5-4lJTo';
 var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';   // TEST — remettre steeve18x.ms@gmail.com en prod
 var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
 var LOGO_URL    = 'https://quentin1312.github.io/marine-paramoteur/logo.png';
-var NAVY='#0B1F3A', DEEP='#06162E', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#081B33', LINE='rgba(93,184,236,.22)';
+var NAVY='#0B1F3A', DEEP='#050D1A', HEAD='#11284A', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#07152A', MUT='#8CA7C2', LINE='rgba(93,184,236,.22)';
 
 /* Dispos de Steeve (06/12/2026) : 7j/7, saison mars→début décembre,
    du lever au coucher du soleil SAUF 12h-15h, 6 vols/jour max, poids max 115 kg.
@@ -209,95 +209,95 @@ function frDate_(s){
   return parseInt(m[3],10)+' '+mois[parseInt(m[2],10)-1]+' '+m[1];
 }
 function barcode_(){
-  var seq=[3,1,2,1,3,2,1,1,3,1,2,3,1,2,1,3,1,1,2,1,3,2,1,3,1,2,1,1,3,1,2,1,3,2,1,1,2,3,1,2], b='';
+  var seq=[3,1,2,1,3,2,1,1,3,1,2,3,1,2,1,3,1,1,2,1,3,2,1,3,1,2,1,1,3,1,2,1,3,2], b='';
   for(var i=0;i<seq.length;i++){ b+='<td style="width:'+seq[i]+'px;background:'+(i%2?'transparent':CREAM)+';font-size:0;line-height:0;">&nbsp;</td>'; }
-  return '<table role="presentation" cellpadding="0" cellspacing="0" style="height:44px;"><tr>'+b+'</tr></table>';
+  return '<table role="presentation" cellpadding="0" cellspacing="0" style="height:40px;"><tr>'+b+'</tr></table>';
 }
-function stat_(l,v){
-  return '<td style="padding:0 10px 0 0;vertical-align:top;"><div style="color:#6E8CA8;font-size:9px;letter-spacing:2px;text-transform:uppercase;">'+l+'</div>'
-   +'<div style="color:'+CREAM+';font-size:15px;font-weight:bold;font-family:\'Courier New\',monospace;margin-top:3px;">'+(v||'—')+'</div></td>';
+function stat_(l,v,col){
+  return '<td width="50%" valign="top" style="padding:0 8px 0 0;">'
+   +'<div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">'+l+'</div>'
+   +'<div style="color:'+(col||CREAM)+';font-size:16px;font-weight:bold;font-family:Georgia,\'Times New Roman\',serif;margin-top:4px;line-height:1.25;">'+(v||'\u2014')+'</div></td>';
 }
 function path_(){
-  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 2px;"><tr>'
-   +'<td style="width:14px;color:'+BLUE+';font-size:16px;line-height:1;">&#9679;</td>'
-   +'<td style="border-top:2px dotted '+LINE+';font-size:0;">&nbsp;</td>'
-   +'<td style="width:34px;text-align:center;color:'+BLUE+';font-size:20px;line-height:1;">&#9992;&#65039;</td>'
-   +'<td style="border-top:2px dotted '+LINE+';font-size:0;">&nbsp;</td>'
-   +'<td style="width:14px;color:'+BLUE+';font-size:16px;line-height:1;text-align:right;">&#9873;</td></tr></table>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 2px;"><tr>'
+   +'<td width="12" style="color:'+BLUE+';font-size:15px;line-height:1;">&#9679;</td>'
+   +'<td style="border-top:2px dotted '+LINE+';font-size:0;line-height:0;">&nbsp;</td>'
+   +'<td width="30" align="center" style="color:'+BLUE+';font-size:17px;line-height:1;">&#9992;</td>'
+   +'<td style="border-top:2px dotted '+LINE+';font-size:0;line-height:0;">&nbsp;</td>'
+   +'<td width="12" align="right" style="color:'+BLUE+';font-size:15px;line-height:1;">&#9873;</td></tr></table>';
 }
 function grid_(p){
-  var passager=(p.prenom||'')+' '+(p.nom||'')+(p.poids?(' · '+p.poids+' kg'):'');
-  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:14px 0 4px;"><tr>'
-   +stat_('Passager',passager)+stat_('Vol',p.formule)+'</tr>'
-   +'<tr><td style="height:14px;font-size:0;">&nbsp;</td></tr>'
-   +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'à définir')+'</tr></table>';
+  var passager=(p.prenom||'')+' '+(p.nom||'')+(p.poids?('  \u00b7  '+p.poids+' kg'):'');
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 6px;">'
+   +'<tr>'+stat_('Passager',passager)+stat_('Vol',p.formule)+'</tr>'
+   +'<tr><td colspan="2" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>'
+   +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'\u00e0 d\u00e9finir',BLUE)+'</tr></table>';
 }
 function stubline_(lab,val,col){
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-   +'<td style="vertical-align:middle;">'+barcode_()+'</td>'
-   +'<td style="vertical-align:middle;text-align:right;"><div style="color:#5E7690;font-size:9px;letter-spacing:2px;">'+lab+'</div>'
-   +'<div style="color:'+col+';font-size:13px;font-weight:bold;font-family:\'Courier New\',monospace;">'+val+'</div></td></tr></table>';
+   +'<td valign="middle">'+barcode_()+'</td>'
+   +'<td valign="middle" align="right" style="padding-left:12px;"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">'+lab+'</div>'
+   +'<div style="color:'+col+';font-size:14px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;white-space:nowrap;">'+val+'</div></td></tr></table>';
 }
 function shell_(eb, inner, stub){
-  return '<div style="margin:0;padding:18px 0;background:'+DEEP+';font-family:Arial,Helvetica,sans-serif;">'
-   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
-   +'<table role="presentation" width="540" cellpadding="0" cellspacing="0" style="width:540px;max-width:94%;background:'+NAVY+';border-radius:20px;overflow:hidden;border:1px solid '+LINE+';">'
-   +'<tr><td style="padding:20px 26px 14px;border-bottom:1px solid '+LINE+';"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-     +'<td style="vertical-align:middle;width:50px;"><img src="'+LOGO_URL+'" width="50" height="50" alt="" style="display:block;border-radius:50%;"></td>'
-     +'<td style="vertical-align:middle;padding-left:12px;"><div style="color:'+CREAM+';font-size:15px;font-weight:bold;letter-spacing:2px;">MARINE PARAMOTEUR</div>'
-       +'<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:2px;">'+eb+'</div></td>'
-     +'<td style="vertical-align:middle;text-align:right;"><div style="color:#6E8CA8;font-size:9px;letter-spacing:2px;">FRÉQUENCE</div>'
-       +'<div style="color:'+BLUE+';font-size:14px;font-weight:bold;font-family:\'Courier New\',monospace;">121.500</div></td>'
-   +'</tr></table></td></tr>'
-   +'<tr><td style="padding:22px 26px 10px;">'+inner+'</td></tr>'
-   +'<tr><td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-     +'<td style="width:16px;"><div style="width:26px;height:26px;background:'+DEEP+';border-radius:50%;margin-left:-13px;"></div></td>'
-     +'<td style="border-top:2px dashed '+LINE+';font-size:0;">&nbsp;</td>'
-     +'<td style="width:16px;"><div style="width:26px;height:26px;background:'+DEEP+';border-radius:50%;margin-right:-13px;"></div></td>'
-   +'</tr></table></td></tr>'
-   +'<tr><td style="padding:12px 26px 20px;background:'+STUB+';">'+stub+'</td></tr>'
-   +'<tr><td style="padding:12px 26px;background:'+DEEP+';color:#5E7690;font-size:11px;text-align:center;">Marine Paramoteur · 06 67 53 73 35 · Aérodrome d\'Aurillac</td></tr>'
-   +'</table></td></tr></table></div>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+DEEP+'" style="background:'+DEEP+';"><tr><td align="center" style="padding:26px 12px;">'
+   +'<table role="presentation" width="540" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:540px;max-width:96%;background:'+NAVY+';border-radius:18px;overflow:hidden;border:1px solid '+LINE+';">'
+   +'<tr><td bgcolor="'+HEAD+'" style="background:'+HEAD+';padding:18px 24px;">'
+     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+       +'<td width="46" valign="middle"><img src="'+LOGO_URL+'" width="46" height="46" alt="" style="display:block;border-radius:50%;"></td>'
+       +'<td valign="middle" style="padding-left:12px;"><div style="color:'+CREAM+';font-size:15px;font-weight:bold;letter-spacing:2px;font-family:Arial,sans-serif;">MARINE PARAMOTEUR</div>'
+         +'<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:3px;font-family:Arial,sans-serif;">'+eb+'</div></td>'
+       +'<td valign="middle" align="right"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">FR\u00c9QUENCE</div>'
+         +'<div style="color:'+BLUE+';font-size:14px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;">121.500</div></td>'
+     +'</tr></table></td></tr>'
+   +'<tr><td style="padding:24px 24px 10px;">'+inner+'</td></tr>'
+   +'<tr><td style="padding:4px 24px;"><div style="border-top:2px dashed '+LINE+';font-size:0;line-height:0;">&nbsp;</div></td></tr>'
+   +'<tr><td bgcolor="'+STUB+'" style="background:'+STUB+';padding:16px 24px;">'+stub+'</td></tr>'
+   +'<tr><td bgcolor="'+DEEP+'" style="background:'+DEEP+';padding:14px 24px;color:'+MUT+';font-size:11px;text-align:center;font-family:Arial,sans-serif;">Marine Paramoteur \u00b7 06 67 53 73 35 \u00b7 A\u00e9rodrome d\'Aurillac</td></tr>'
+   +'</table></td></tr></table>';
 }
-
 function mailSteeve(p, deja, id){
   var accept=WEBAPP_URL+'?action=accept&id='+encodeURIComponent(id);
   var refuse=WEBAPP_URL+'?action=refuse&id='+encodeURIComponent(id);
   var badge = deja>0
-    ? '<div style="margin:0 0 4px;padding:10px 14px;background:rgba(255,170,0,.14);border:1px solid rgba(255,170,0,.5);border-radius:12px;color:#FFD38A;font-size:13px;">&#9888;&#65039; Client fidèle — déjà <b>'+deja+'</b> vol(s) réservé(s).</div>'
-    : '<div style="margin:0 0 4px;padding:10px 14px;background:rgba(93,184,236,.1);border:1px solid '+LINE+';border-radius:12px;color:'+BLUE+';font-size:13px;">&#10024; Nouveau passager.</div>';
-  var inner='<div style="color:#6E8CA8;font-size:10px;letter-spacing:3px;text-transform:uppercase;">Demande de réservation</div>'
-    +'<h1 style="color:'+CREAM+';font-size:22px;margin:6px 0 12px;line-height:1.15;">Un vol à valider</h1>'+badge+path_()+grid_(p)
-    +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'+stat_('Contact',(p.email||'')+(p.tel?('  ·  '+p.tel):''))+'</tr></table>'
-    +'<p style="color:#9CC6DF;font-size:14px;margin:16px 0 10px;">Peux-tu assurer ce créneau ?</p>'
+    ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#2A2410" style="background:#2A2410;border:1px solid rgba(255,190,70,.5);border-radius:12px;padding:11px 15px;color:#FFD88A;font-size:13px;font-family:Arial,sans-serif;">&#9873; Client fid\u00e8le \u2014 d\u00e9j\u00e0 <b>'+deja+'</b> vol(s) r\u00e9serv\u00e9(s).</td></tr></table>'
+    : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#0E2238" style="background:#0E2238;border:1px solid '+LINE+';border-radius:12px;padding:11px 15px;color:'+BLUE+';font-size:13px;font-family:Arial,sans-serif;">Nouveau passager.</td></tr></table>';
+  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande de r\u00e9servation</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol \u00e0 valider</div>'
+    +badge+path_()+grid_(p)
+    +'<div style="margin-top:4px;"><div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Contact</div>'
+      +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  \u00b7  '+p.tel):'')+'</div></div>'
+    +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce cr\u00e9neau ?</p>'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
-    +'<td style="padding-right:10px;"><a href="'+accept+'" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;">&#10003;&nbsp; Accepter le vol</a></td>'
-    +'<td><a href="'+refuse+'" style="display:inline-block;background:transparent;color:#FFB4A0;font-weight:bold;font-size:15px;text-decoration:none;padding:12px 22px;border-radius:999px;border:1px solid rgba(255,120,90,.6);">&#10007;&nbsp; Refuser</a></td>'
+    +'<td style="padding-right:10px;"><a href="'+accept+'" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">&#10003;&nbsp; Accepter le vol</a></td>'
+    +'<td><a href="'+refuse+'" style="display:inline-block;color:#FFB4A0;font-weight:bold;font-size:15px;text-decoration:none;padding:12px 22px;border-radius:999px;border:1px solid rgba(255,120,90,.6);font-family:Arial,sans-serif;">&#10007;&nbsp; Refuser</a></td>'
     +'</tr></table>';
-  return shell_('Contrôle de vol', inner, stubline_('EMBARQUEMENT',(p.prenom||'').toUpperCase()+' / MP', CREAM));
+  return shell_('Contr\u00f4le de vol', inner, stubline_('EMBARQUEMENT',(p.prenom||'').toUpperCase()+' / MP', CREAM));
 }
 function mailRecu(p){
-  var inner='<div style="color:#6E8CA8;font-size:10px;letter-spacing:3px;text-transform:uppercase;">Demande enregistrée</div>'
-    +'<h1 style="color:'+CREAM+';font-size:23px;margin:6px 0 10px;line-height:1.15;">Merci '+(p.prenom||'')+' !</h1>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 6px;">Votre demande est bien reçue. Steeve vérifie la disponibilité et vous confirme le créneau très vite.</p>'
+  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande enregistr\u00e9e</div>'
+    +'<div style="color:'+CREAM+';font-size:25px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">Merci '+(p.prenom||'')+' !</div>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">Votre demande est bien re\u00e7ue. Steeve v\u00e9rifie la disponibilit\u00e9 et vous confirme le cr\u00e9neau tr\u00e8s vite.</p>'
     +path_()+grid_(p);
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','EN ATTENTE', BLUE));
 }
 function mailOk(d){
-  var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;">&#9989; Vol confirmé</div>'
-    +'<h1 style="color:'+CREAM+';font-size:23px;margin:6px 0 10px;line-height:1.15;">C\'est confirmé, '+(d.prenom||'')+' !</h1>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 6px;">On vous attend à l\'aérodrome d\'Aurillac. Vêtements chauds et chaussures fermées conseillés.</p>'
+  var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">&#10003; Vol confirm\u00e9</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">C\'est confirm\u00e9, '+(d.prenom||'')+' !</div>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">On vous attend \u00e0 l\'a\u00e9rodrome d\'Aurillac. V\u00eatements chauds et chaussures ferm\u00e9es conseill\u00e9s.</p>'
     +path_()+grid_(d);
-  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','CONFIRMÉ &#10003;', BLUE));
+  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','CONFIRM\u00c9', BLUE));
 }
 function mailNon(d){
-  var inner='<div style="color:#FFB4A0;font-size:10px;letter-spacing:3px;text-transform:uppercase;">Vol à reprogrammer</div>'
-    +'<h1 style="color:'+CREAM+';font-size:22px;margin:6px 0 10px;line-height:1.15;">Au sujet de votre vol</h1>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 10px;">Bonjour '+(d.prenom||'')+', le créneau du <b>'+frDate_(d.date)+(d.heure?(' à '+d.heure):'')+'</b> n\'est malheureusement pas possible (disponibilité ou météo).</p>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 14px;">Proposez-nous une autre date, on trouve une solution.</p>'
-    +'<a href="tel:0667537335" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;">Reprogrammer mon vol</a>';
-  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','À REPROGRAMMER','#FFB4A0'));
+  var inner='<div style="color:#FFB4A0;font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Vol \u00e0 reprogrammer</div>'
+    +'<div style="color:'+CREAM+';font-size:23px;font-weight:bold;margin:7px 0 10px;font-family:Georgia,serif;">Au sujet de votre vol</div>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 10px;font-family:Arial,sans-serif;">Bonjour '+(d.prenom||'')+', le cr\u00e9neau du <b>'+frDate_(d.date)+(d.heure?(' \u00e0 '+d.heure):'')+'</b> n\'est malheureusement pas possible (disponibilit\u00e9 ou m\u00e9t\u00e9o).</p>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 14px;font-family:Arial,sans-serif;">Proposez-nous une autre date, on trouve une solution.</p>'
+    +'<a href="tel:0667537335" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">Reprogrammer mon vol</a>'
+    +path_()+grid_(d);
+  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','\u00c0 REPROGRAMMER','#FFB4A0'));
 }
+
 function pageRetour(action, r){
   var ok=action==='accept', c=ok?BLUE:'#FF8A6A';
   var titre = !r.found ? 'Réservation introuvable' : r.already ? ('Déjà traité ('+r.statut+')') : ok ? 'Réservation confirmée' : 'Réservation refusée';
