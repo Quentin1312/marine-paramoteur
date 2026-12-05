@@ -1,16 +1,39 @@
-/*** Marine Paramoteur — réservations (v4) ***/
+/*** Marine Paramoteur — réservations (v5 : créneaux + blocage réel) ***/
 var SHEET_ID    = '1ZSSLnRa46FLOp7CpyGaTfS3huhKiren0oaOO5-4lJTo';
 var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';   // TEST — remettre steeve18x.ms@gmail.com en prod
 var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
 var LOGO_URL    = 'https://quentin1312.github.io/marine-paramoteur/logo.png';
 var NAVY='#0B1F3A', DEEP='#06162E', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#081B33', LINE='rgba(93,184,236,.22)';
 
-/** À EXÉCUTER UNE FOIS : simule une vraie réservation (autorise feuille + mails, remplit une ligne, envoie les 2 mails). */
+/* Dispos de Steeve (06/12/2026) : 7j/7, saison mars→début décembre,
+   du lever au coucher du soleil SAUF 12h-15h, 6 vols/jour max, poids max 115 kg.
+   Chaque vol bloque sa durée + 30 min (remballage). */
+var AURILLAC_LAT = 44.926, AURILLAC_LNG = 2.444;
+var MIDI_DEB = 12*60, MIDI_FIN = 15*60;   // créneau midi fermé
+var MAX_VOLS_JOUR = 6;
+var POIDS_MAX = 115;
+var LEAD_MIN = 120;                        // délai mini avant un vol le jour même
+
+/* Durée bloquée par formule (vol + 30 min de remballage), en minutes */
+function blockFor_(formule){
+  var f = String(formule||'').toLowerCase();
+  if(/d.couverte/.test(f)) return 60;      // 20-25 min + 30
+  if(/paysage/.test(f))    return 90;      // 45-50 min + 30
+  if(/grand\s*cantal/.test(f)) return 90;  // 1 h + 30
+  if(/mesure|prestige/.test(f)) return 150;// 1h30-2h + 30
+  return 90;                               // accessible / inconnu
+}
+
+/** À EXÉCUTER UNE FOIS après déploiement : autorise feuille + mails, remplit une ligne, envoie les 2 mails. */
 function test(){
   var fake = { prenom:'Test', nom:'Vol', email:NOTIF_EMAIL, tel:'0601020304',
-    date:'2027-04-15', heure:'10:00', formule:'Vol Paysage (test)' };
+    date:'2027-04-15', heure:'10:00', formule:'Vol Paysage (test)', poids:'78' };
   var out = doPost({ postData:{ contents: JSON.stringify(fake) } });
   Logger.log(out.getContent());
+}
+/** Pour vérifier le calcul des créneaux dans l'éditeur. */
+function test_slots(){
+  Logger.log(JSON.stringify(slotsFor_('2027-04-15','Découverte')));
 }
 
 function doPost(e){
@@ -26,7 +49,7 @@ function doPost(e){
       if((email&&re===email)||(tel&&rt===tel)) deja++;
     }
     var id=Utilities.getUuid();
-    sh.appendRow([new Date(), p.prenom||'', p.nom||'', p.email||'', p.tel||'', p.formule||'', p.date||'', p.heure||'', 'En attente', id]);
+    sh.appendRow([new Date(), p.prenom||'', p.nom||'', p.email||'', p.tel||'', p.formule||'', p.date||'', p.heure||'', 'En attente', id, p.poids||'']);
     sendMail_({ to:NOTIF_EMAIL, name:'Marine Paramoteur',
       subject:'✈️ Nouvelle réservation — '+(p.prenom||'')+' '+(p.nom||''), htmlBody: mailSteeve(p, deja, id) });
     if(email) sendMail_({ to:p.email, name:'Marine Paramoteur',
@@ -37,16 +60,114 @@ function doPost(e){
 
 function doGet(e){
   var p=(e&&e.parameter)||{};
+  // --- créneaux disponibles (JSONP si callback) ---
+  if(p.action==='slots'){
+    var out; try{ out=slotsFor_(p.date, p.formule); }catch(err){ out={ok:false, error:String(err)}; }
+    var js=JSON.stringify(out);
+    if(p.callback) return ContentService.createTextOutput(p.callback+'('+js+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return json_(out);
+  }
   if(p.action && p.id) return HtmlService.createHtmlOutput(pageRetour(p.action, setStatut(p.id,p.action))).setTitle('Marine Paramoteur');
   var feuille='?'; try{ feuille=SpreadsheetApp.openById(SHEET_ID).getName(); }catch(x){ feuille='ERREUR '+x; }
-  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v4</b> en ligne. Feuille : '+feuille+'</p>');
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v5</b> en ligne. Feuille : '+feuille+'</p>');
+}
+
+/* ===================== CRÉNEAUX ===================== */
+function slotsFor_(dateStr, formule){
+  dateStr = normDate_(dateStr);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||'')) return {ok:false, error:'date invalide'};
+  var parts=dateStr.split('-'), y=+parts[0], mo=+parts[1], da=+parts[2];
+  if(!inSeason_(mo,da)) return {ok:true, closed:true, reason:'saison', slots:[]};
+  var dObj=new Date(y, mo-1, da, 12, 0, 0);
+  var sun=sunTimes_(dObj);
+  if(!sun) return {ok:true, slots:[]};
+  var B=blockFor_(formule);
+
+  // réservations déjà prises ce jour (tout sauf Refusé)
+  var sh=sheet_(), rows=sh.getDataRange().getValues(), taken=[], count=0;
+  for(var i=1;i<rows.length;i++){
+    if(normDate_(rows[i][6])!==dateStr) continue;
+    if((rows[i][8]||'').toString()==='Refusé') continue;
+    count++;
+    var hm=normHeure_(rows[i][7]);
+    if(hm!=null) taken.push([hm, hm + blockFor_(rows[i][5])]);
+  }
+  if(count>=MAX_VOLS_JOUR) return {ok:true, full:true, slots:[], remaining:0};
+
+  // délai mini si c'est aujourd'hui
+  var minStart = -1;
+  var today = Utilities.formatDate(new Date(),'Europe/Paris','yyyy-MM-dd');
+  if(dateStr===today){
+    var nowMin = toMin_(Utilities.formatDate(new Date(),'Europe/Paris','HH:mm'));
+    minStart = nowMin + LEAD_MIN;
+  }
+
+  // fenêtres : [lever,12h) et [15h,coucher]
+  var wins=[[sun.rise, MIDI_DEB],[MIDI_FIN, sun.set]];
+  var step=30, slots=[];
+  for(var w=0; w<wins.length; w++){
+    var ws=wins[w][0], we=wins[w][1];
+    var start=Math.ceil(ws/step)*step;
+    for(var t=start; t+B<=we; t+=step){
+      if(minStart>=0 && t<minStart) continue;
+      var clash=false;
+      for(var k=0;k<taken.length;k++){ if(t < taken[k][1] && taken[k][0] < t+B){ clash=true; break; } }
+      if(!clash) slots.push(hhmm_(t));
+    }
+  }
+  return {ok:true, slots:slots, remaining:MAX_VOLS_JOUR-count, rise:hhmm_(sun.rise), set:hhmm_(sun.set), block:B, poidsMax:POIDS_MAX};
+}
+
+function inSeason_(mo,da){ return (mo>=3 && mo<=11) || (mo===12 && da<=10); }
+
+/* Lever / coucher du soleil pour Aurillac, en minutes locales (Europe/Paris). */
+function sunTimes_(d){
+  var rise=sunCalc_(d,true), set=sunCalc_(d,false);
+  if(rise==null||set==null) return null;
+  var off=parisOffset_(d); // heures
+  return { rise: clampMin_(Math.round((rise+off)*60)), set: clampMin_(Math.round((set+off)*60)) };
+}
+function sunCalc_(d, isRise){
+  var rad=Math.PI/180, lat=AURILLAC_LAT, lng=AURILLAC_LNG, zenith=90.833;
+  var N=dayOfYear_(d);
+  var lngHour=lng/15;
+  var t = isRise ? N + ((6 - lngHour)/24) : N + ((18 - lngHour)/24);
+  var M = (0.9856*t) - 3.289;
+  var L = M + (1.916*Math.sin(M*rad)) + (0.020*Math.sin(2*M*rad)) + 282.634; L=mod_(L,360);
+  var RA = Math.atan(0.91764*Math.tan(L*rad))/rad; RA=mod_(RA,360);
+  RA = RA + ((Math.floor(L/90)*90) - (Math.floor(RA/90)*90)); RA=RA/15;
+  var sinDec=0.39782*Math.sin(L*rad), cosDec=Math.cos(Math.asin(sinDec));
+  var cosH=(Math.cos(zenith*rad) - (sinDec*Math.sin(lat*rad))) / (cosDec*Math.cos(lat*rad));
+  if(cosH>1||cosH<-1) return null;
+  var H = isRise ? 360 - (Math.acos(cosH)/rad) : (Math.acos(cosH)/rad); H=H/15;
+  var T = H + RA - (0.06571*t) - 6.622;
+  return mod_(T - lngHour, 24); // heures UTC
+}
+function parisOffset_(d){
+  var z=Utilities.formatDate(d,'Europe/Paris','Z'); // ex +0200
+  var sign = z.charAt(0)==='-' ? -1 : 1;
+  return sign*(parseInt(z.substr(1,2),10) + parseInt(z.substr(3,2),10)/60);
+}
+function dayOfYear_(d){ var s=new Date(d.getFullYear(),0,0); return Math.floor((d - s)/86400000); }
+function mod_(a,b){ return ((a%b)+b)%b; }
+function clampMin_(m){ return Math.max(0, Math.min(1439, m)); }
+function toMin_(hhmm){ var m=/^(\d{1,2}):(\d{2})/.exec(String(hhmm||'')); return m?(+m[1])*60+(+m[2]):0; }
+function hhmm_(min){ var h=Math.floor(min/60), m=min%60; return (h<10?'0':'')+h+':'+(m<10?'0':'')+m; }
+function normDate_(v){
+  if(v instanceof Date) return Utilities.formatDate(v,'Europe/Paris','yyyy-MM-dd');
+  var s=String(v||'').trim(); var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s); return m?(m[1]+'-'+m[2]+'-'+m[3]):s;
+}
+function normHeure_(v){
+  var s; if(v instanceof Date) s=Utilities.formatDate(v,'Europe/Paris','HH:mm'); else s=String(v||'').trim();
+  var m=/^(\d{1,2}):(\d{2})/.exec(s); return m?((+m[1])*60+(+m[2])):null;
 }
 
 function sheet_(){
   var ss=SpreadsheetApp.openById(SHEET_ID);
   var sh=ss.getSheetByName('Reservations')||ss.insertSheet('Reservations');
-  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID']);
+  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID','Poids (kg)']);
   if(sh.getRange(1,10).getValue()==='') sh.getRange(1,10).setValue('ID');
+  if(sh.getRange(1,11).getValue()==='') sh.getRange(1,11).setValue('Poids (kg)');
   return sh;
 }
 function parseBody(e){
@@ -64,7 +185,7 @@ function setStatut(id, action){
   var sh=sheet_(), rows=sh.getDataRange().getValues();
   for(var i=1;i<rows.length;i++){
     if((rows[i][9]||'')===id){
-      var d={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], formule:rows[i][5], date:rows[i][6], heure:rows[i][7] };
+      var d={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], formule:rows[i][5], date:rows[i][6], heure:rows[i][7], poids:rows[i][10] };
       var cur=(rows[i][8]||'').toString();
       if(cur==='Confirmé'||cur==='Refusé') return {found:true, already:true, statut:cur, d:d};
       var statut = action==='accept' ? 'Confirmé' : 'Refusé';
@@ -81,8 +202,9 @@ function setStatut(id, action){
 
 /* ---------- Emails : carte d'embarquement ---------- */
 function frDate_(s){
-  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));
-  if(!m) return s||'';
+  var v = (s instanceof Date) ? Utilities.formatDate(s,'Europe/Paris','yyyy-MM-dd') : String(s||'');
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(!m) return v||'';
   var mois=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   return parseInt(m[3],10)+' '+mois[parseInt(m[2],10)-1]+' '+m[1];
 }
@@ -104,8 +226,9 @@ function path_(){
    +'<td style="width:14px;color:'+BLUE+';font-size:16px;line-height:1;text-align:right;">&#9873;</td></tr></table>';
 }
 function grid_(p){
+  var passager=(p.prenom||'')+' '+(p.nom||'')+(p.poids?(' · '+p.poids+' kg'):'');
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:14px 0 4px;"><tr>'
-   +stat_('Passager',(p.prenom||'')+' '+(p.nom||''))+stat_('Vol',p.formule)+'</tr>'
+   +stat_('Passager',passager)+stat_('Vol',p.formule)+'</tr>'
    +'<tr><td style="height:14px;font-size:0;">&nbsp;</td></tr>'
    +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'à définir')+'</tr></table>';
 }
