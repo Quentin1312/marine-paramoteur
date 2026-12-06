@@ -233,6 +233,17 @@ function grid_(p){
    +'<tr><td colspan="2" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>'
    +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'\u00e0 d\u00e9finir',BLUE)+'</tr></table>';
 }
+function pmrBlock_(p){
+  if(!(p && (p.pmr==='oui' || p.pmr===true))) return '';
+  var lines='';
+  if(p.pmrMob)  lines+='Situation : '+p.pmrMob+'<br>';
+  if(p.pmrAuto) lines+='Autonome pour s\'installer : '+p.pmrAuto+'<br>';
+  if(p.pmrAcc)  lines+='Accompagnant sur place : '+p.pmrAcc;
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 2px;"><tr>'
+   +'<td bgcolor="#0E2238" style="background:#0E2238;border:1px solid '+LINE+';border-radius:12px;padding:12px 15px;font-family:Arial,sans-serif;">'
+   +'<div style="color:'+BLUE+';font-size:12px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">&#9855; PMR / mobilité réduite</div>'
+   +'<div style="color:#C9D7E0;font-size:13px;margin-top:6px;line-height:1.5;">'+(lines||'Passager à mobilité réduite.')+'</div></td></tr></table>';
+}
 function stubline_(lab,val,col){
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
    +'<td valign="middle">'+barcode_()+'</td>'
@@ -264,7 +275,7 @@ function mailSteeve(p, deja, id){
     : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#0E2238" style="background:#0E2238;border:1px solid '+LINE+';border-radius:12px;padding:11px 15px;color:'+BLUE+';font-size:13px;font-family:Arial,sans-serif;">Nouveau passager.</td></tr></table>';
   var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande de r\u00e9servation</div>'
     +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol \u00e0 valider</div>'
-    +badge+path_()+grid_(p)
+    +badge+path_()+grid_(p)+pmrBlock_(p)
     +'<div style="margin-top:4px;"><div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Contact</div>'
       +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  \u00b7  '+p.tel):'')+'</div></div>'
     +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce cr\u00e9neau ?</p>'
