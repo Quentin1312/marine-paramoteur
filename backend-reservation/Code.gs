@@ -5,6 +5,11 @@ var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5s
 var LOGO_URL    = 'https://quentin1312.github.io/marine-paramoteur/logo.png';
 var NAVY='#0B1F3A', DEEP='#050D1A', HEAD='#11284A', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#07152A', MUT='#8CA7C2', LINE='rgba(93,184,236,.22)';
 
+/* Livraison des vidéos (option caméra embarquée). Dossiers Drive du compte qui héberge ce script. */
+var VIDEO_INBOX = 'Marine Paramoteur - Videos a envoyer';
+var VIDEO_SENT  = 'Marine Paramoteur - Videos envoyees';
+function codeFor_(id){ return String(id||'').replace(/[^0-9A-Za-z]/g,'').slice(0,6).toUpperCase(); }
+
 /* Dispos de Steeve (06/12/2026) : 7j/7, saison mars→début décembre,
    du lever au coucher du soleil SAUF 12h-15h, 6 vols/jour max, poids max 115 kg.
    Chaque vol bloque sa durée + 30 min (remballage). */
@@ -49,7 +54,7 @@ function doPost(e){
       if((email&&re===email)||(tel&&rt===tel)) deja++;
     }
     var id=Utilities.getUuid();
-    sh.appendRow([new Date(), p.prenom||'', p.nom||'', p.email||'', p.tel||'', p.formule||'', p.date||'', p.heure||'', 'En attente', id, p.poids||'']);
+    sh.appendRow([new Date(), p.prenom||'', p.nom||'', p.email||'', p.tel||'', p.formule||'', p.date||'', p.heure||'', 'En attente', id, p.poids||'', codeFor_(id), '']);
     sendMail_({ to:NOTIF_EMAIL, name:'Marine Paramoteur',
       subject:'✈️ Nouvelle réservation — '+(p.prenom||'')+' '+(p.nom||''), htmlBody: mailSteeve(p, deja, id) });
     if(email) sendMail_({ to:p.email, name:'Marine Paramoteur',
@@ -165,9 +170,11 @@ function normHeure_(v){
 function sheet_(){
   var ss=SpreadsheetApp.openById(SHEET_ID);
   var sh=ss.getSheetByName('Reservations')||ss.insertSheet('Reservations');
-  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID','Poids (kg)']);
+  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID','Poids (kg)','Code vidéo','Vidéo envoyée le']);
   if(sh.getRange(1,10).getValue()==='') sh.getRange(1,10).setValue('ID');
   if(sh.getRange(1,11).getValue()==='') sh.getRange(1,11).setValue('Poids (kg)');
+  if(sh.getRange(1,12).getValue()==='') sh.getRange(1,12).setValue('Code vidéo');
+  if(sh.getRange(1,13).getValue()==='') sh.getRange(1,13).setValue('Vidéo envoyée le');
   return sh;
 }
 function parseBody(e){
@@ -278,6 +285,7 @@ function mailSteeve(p, deja, id){
     +badge+path_()+grid_(p)+pmrBlock_(p)
     +'<div style="margin-top:4px;"><div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Contact</div>'
       +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  \u00b7  '+p.tel):'')+'</div></div>'
+    +'<div style="margin-top:10px;color:'+MUT+';font-size:11px;font-family:Arial,sans-serif;">Code vid\u00e9o (nom du fichier \u00e0 d\u00e9poser) : <b style="color:'+BLUE+';font-size:13px;font-family:Georgia,serif;letter-spacing:1px;">'+codeFor_(id)+'</b></div>'
     +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce cr\u00e9neau ?</p>'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     +'<td style="padding-right:10px;"><a href="'+accept+'" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">&#10003;&nbsp; Accepter le vol</a></td>'
@@ -307,6 +315,63 @@ function mailNon(d){
     +'<a href="tel:0667537335" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">Reprogrammer mon vol</a>'
     +path_()+grid_(d);
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','\u00c0 REPROGRAMMER','#FFB4A0'));
+}
+
+/* ===================== LIVRAISON VIDÉO ===================== */
+function getOrCreateFolder_(name){
+  var it = DriveApp.getFoldersByName(name);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
+}
+
+/** À EXÉCUTER UNE FOIS : crée les 2 dossiers Drive + installe le déclencheur auto (toutes les 15 min). */
+function setupVideo(){
+  var inbox = getOrCreateFolder_(VIDEO_INBOX);
+  var sent  = getOrCreateFolder_(VIDEO_SENT);
+  var trigs = ScriptApp.getProjectTriggers();
+  for(var i=0;i<trigs.length;i++){ if(trigs[i].getHandlerFunction()==='deliverVideos') ScriptApp.deleteTrigger(trigs[i]); }
+  ScriptApp.newTrigger('deliverVideos').timeBased().everyMinutes(15).create();
+  Logger.log('Dossier de dépôt : ' + inbox.getUrl());
+  Logger.log('Dossier envoyées : ' + sent.getUrl());
+  Logger.log('Déclencheur installé : deliverVideos toutes les 15 min.');
+}
+
+/** Scanne le dossier de dépôt, envoie chaque vidéo au bon client (auto + exécutable à la main). */
+function deliverVideos(){
+  var inbox = getOrCreateFolder_(VIDEO_INBOX);
+  var sent  = getOrCreateFolder_(VIDEO_SENT);
+  var sh = sheet_(), rows = sh.getDataRange().getValues();
+  var files = inbox.getFiles(), n = 0;
+  while(files.hasNext()){
+    var f = files.next();
+    var base = f.getName().replace(/\.[^.]+$/,'');            // sans extension
+    var token = base.split(/[\s_\-]/)[0].toUpperCase();       // 1er bloc = code
+    var rowIdx = -1;
+    for(var i=1;i<rows.length;i++){
+      var stored = String(rows[i][11]||'').toUpperCase();     // col L = code vidéo
+      var fromId = codeFor_(rows[i][9]);                       // col J = id
+      if(token && (token===stored || token===fromId)){ rowIdx = i; break; }
+    }
+    if(rowIdx < 0) continue;                                   // code inconnu : on laisse le fichier
+    var email = rows[rowIdx][3];
+    if(!email) continue;
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var d = { prenom:rows[rowIdx][1], nom:rows[rowIdx][2], email:email, formule:rows[rowIdx][5], date:rows[rowIdx][6] };
+    sendMail_({ to:email, name:'Marine Paramoteur', subject:'🎥 Votre vidéo de vol est prête — Marine Paramoteur', htmlBody: mailVideo(d, f.getUrl()) });
+    sh.getRange(rowIdx+1, 13).setValue(new Date());            // col M = vidéo envoyée le
+    f.moveTo(sent);
+    n++;
+  }
+  Logger.log(n + ' vidéo(s) envoyée(s).');
+  return n;
+}
+
+function mailVideo(d, link){
+  var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">🎥 Votre vidéo est prête</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">Revivez votre vol, '+(d.prenom||'')+' !</div>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 16px;font-family:Arial,sans-serif;">La vidéo embarquée de votre vol'+(d.date?(' du <b>'+frDate_(d.date)+'</b>'):'')+' est disponible. Cliquez pour la visionner et la télécharger.</p>'
+    +'<a href="'+link+'" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:14px 28px;border-radius:999px;font-family:Arial,sans-serif;">▶ Voir ma vidéo</a>'
+    +'<p style="color:'+MUT+';font-size:12px;line-height:1.5;margin:18px 0 0;font-family:Arial,sans-serif;">Ce lien vous est personnel — gardez-le pour vous. Pensez à enregistrer la vidéo sur votre téléphone ou votre ordinateur.</p>';
+  return shell_('Carte d\'embarquement', inner, stubline_('SOUVENIR', (d.prenom||'').toUpperCase()+' / MP', BLUE));
 }
 
 function pageRetour(action, r){
