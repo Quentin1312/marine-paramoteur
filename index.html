@@ -528,7 +528,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     measure(); window.addEventListener("resize", measure);
 
-    var rot=0, speed=0.06, hover=false, target=null, cur=-1;
+    var rot=0, speed=0.033, hover=false, target=null, cur=-1;
     function norm(a){ a=a%360; if(a>180)a-=360; if(a<-180)a+=360; return a; }
     function setActive(idx){
       if(idx===cur) return; cur=idx;
