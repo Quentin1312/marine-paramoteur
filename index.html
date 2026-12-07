@@ -476,11 +476,14 @@ document.addEventListener('DOMContentLoaded', async function() {
     var mask=document.getElementById("mpMqMask");
     var track=document.getElementById("mpMqTrack");
     if(!mask||!track) return;
+    var orig=[].slice.call(track.children);
+    var origN=orig.length; if(!origN) return;
+    orig.forEach(function(c){ track.appendChild(c.cloneNode(true)); });
     var cards=[].slice.call(track.children);
-    var n=cards.length; if(!n) return;
+    var n=cards.length;
     var numEl=document.getElementById("mpMqNum"), totEl=document.getElementById("mpMqTot");
     var catEl=document.getElementById("mpMqCat"), titEl=document.getElementById("mpMqTitle");
-    if(totEl) totEl.textContent=("0"+n).slice(-2);
+    if(totEl) totEl.textContent=("0"+origN).slice(-2);
     var step=360/n;
 
     mask.style.position="relative";
@@ -513,7 +516,7 @@ document.addEventListener('DOMContentLoaded', async function() {
       var img=cards[0].querySelector("img");
       cardW=Math.round(cards[0].offsetWidth)||460;
       cardH=Math.round(img?img.offsetHeight:0)||320;
-      R=Math.round((cardW/2)/Math.tan(Math.PI/n)*1.06);
+      R=Math.round((cardW/2)/Math.tan(Math.PI/n)*1.02);
       pushZ=Math.round(R*0.56);
       mask.style.height=Math.round(cardH*1.16)+"px";
       mask.style.perspective=Math.round(R*2.3)+"px";
@@ -525,12 +528,12 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
     measure(); window.addEventListener("resize", measure);
 
-    var rot=0, speed=0.17, hover=false, target=null, cur=-1;
+    var rot=0, speed=0.06, hover=false, target=null, cur=-1;
     function norm(a){ a=a%360; if(a>180)a-=360; if(a<-180)a+=360; return a; }
     function setActive(idx){
       if(idx===cur) return; cur=idx;
       var card=cards[idx];
-      if(numEl) numEl.textContent=("0"+(idx+1)).slice(-2);
+      if(numEl) numEl.textContent=("0"+((idx%origN)+1)).slice(-2);
       if(catEl) catEl.textContent=card.getAttribute("data-cat")||"";
       if(titEl) titEl.textContent=card.getAttribute("data-title")||"";
     }
@@ -548,10 +551,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     if(nx) nx.addEventListener("click", function(){ snap(1); });
     function frame(){
       if(target!==null){
-        rot += (target-rot)*0.12;
+        rot += (target-rot)*0.1;
         if(Math.abs(target-rot)<0.2){ rot=target; target=null; }
       } else {
-        rot -= hover ? speed*0.2 : speed;
+        rot -= hover ? speed*0.22 : speed;
       }
       track.style.transform="translateZ(-"+pushZ+"px) rotateY("+rot+"deg)";
       var bd=1e9, fi=0;
