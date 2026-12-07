@@ -476,57 +476,93 @@ document.addEventListener('DOMContentLoaded', async function() {
     var mask=document.getElementById("mpMqMask");
     var track=document.getElementById("mpMqTrack");
     if(!mask||!track) return;
-    var orig=[].slice.call(track.children); var n=orig.length; if(!n) return;
-    orig.forEach(function(c,k){ c.setAttribute("data-idx",k); });
-    orig.forEach(function(c){ track.appendChild(c.cloneNode(true)); });
-    var all=[].slice.call(track.children);
+    var cards=[].slice.call(track.children);
+    var n=cards.length; if(!n) return;
     var numEl=document.getElementById("mpMqNum"), totEl=document.getElementById("mpMqTot");
     var catEl=document.getElementById("mpMqCat"), titEl=document.getElementById("mpMqTitle");
     if(totEl) totEl.textContent=("0"+n).slice(-2);
-    var x=0, half=0, speed=0.9, hover=false, target=null, cur=-1;
-    function measure(){ half=track.scrollWidth/2; }
-    measure(); window.addEventListener("resize", measure);
-    function vcenter(){ var r=mask.getBoundingClientRect(); return r.left+r.width/2; }
-    function nearest(){
-      var c=vcenter(), best=all[0], bd=1e9;
-      for(var k=0;k<all.length;k++){ var r=all[k].getBoundingClientRect();
-        var d=Math.abs((r.left+r.width/2)-c); if(d<bd){bd=d;best=all[k];} }
-      return best;
+    var step=360/n;
+
+    mask.style.position="relative";
+    mask.style.display="block";
+    mask.style.overflow="visible";
+    mask.style.perspectiveOrigin="50% 44%";
+    track.style.display="block";
+    track.style.position="absolute";
+    track.style.left="50%";
+    track.style.top="50%";
+    track.style.width="0";
+    track.style.height="0";
+    track.style.padding="0";
+    track.style.transformStyle="preserve-3d";
+    track.style.willChange="transform";
+    cards.forEach(function(c,k){
+      c.setAttribute("data-idx",k);
+      c.style.position="absolute";
+      c.style.margin="0";
+      c.style.left="0";
+      c.style.top="0";
+      c.style.transformStyle="preserve-3d";
+      c.style.backfaceVisibility="hidden";
+      var img=c.querySelector("img");
+      if(img){ img.style.boxShadow="0 26px 54px -22px rgba(11,31,58,.55)"; img.style.height="auto"; }
+    });
+
+    var R=600, cardW=460, cardH=320, pushZ=360;
+    function measure(){
+      var img=cards[0].querySelector("img");
+      cardW=Math.round(cards[0].offsetWidth)||460;
+      cardH=Math.round(img?img.offsetHeight:0)||320;
+      R=Math.round((cardW/2)/Math.tan(Math.PI/n)*1.06);
+      pushZ=Math.round(R*0.56);
+      mask.style.height=Math.round(cardH*1.16)+"px";
+      mask.style.perspective=Math.round(R*2.3)+"px";
+      cards.forEach(function(c,k){
+        c.style.marginLeft=(-cardW/2)+"px";
+        c.style.marginTop=(-cardH/2)+"px";
+        c.style.transform="rotateY("+(k*step)+"deg) translateZ("+R+"px)";
+      });
     }
-    function setActive(card){
-      var idx=parseInt(card.getAttribute("data-idx"),10);
+    measure(); window.addEventListener("resize", measure);
+
+    var rot=0, speed=0.17, hover=false, target=null, cur=-1;
+    function norm(a){ a=a%360; if(a>180)a-=360; if(a<-180)a+=360; return a; }
+    function setActive(idx){
       if(idx===cur) return; cur=idx;
+      var card=cards[idx];
       if(numEl) numEl.textContent=("0"+(idx+1)).slice(-2);
       if(catEl) catEl.textContent=card.getAttribute("data-cat")||"";
       if(titEl) titEl.textContent=card.getAttribute("data-title")||"";
     }
     mask.addEventListener("mouseenter", function(){ hover=true; });
     mask.addEventListener("mouseleave", function(){ hover=false; });
-    function step(dir){
-      var c=vcenter();
-      var arr=all.map(function(cd){ var r=cd.getBoundingClientRect(); return {cd:cd,cx:r.left+r.width/2}; })
-                 .sort(function(a,b){ return a.cx-b.cx; });
-      var ci=0, bd=1e9;
-      arr.forEach(function(o,k){ var d=Math.abs(o.cx-c); if(d<bd){bd=d;ci=k;} });
-      var ni=Math.min(arr.length-1, Math.max(0, ci+dir));
-      target = x + (c - arr[ni].cx);
+    function snap(dir){
+      var bd=1e9, fi=0;
+      for(var k=0;k<n;k++){ var d=Math.abs(norm(k*step+rot)); if(d<bd){bd=d;fi=k;} }
+      target=-((fi+dir)*step);
+      while(target-rot>180) target-=360;
+      while(target-rot<-180) target+=360;
     }
     var pv=document.getElementById("mpMqPrev"), nx=document.getElementById("mpMqNext");
-    if(pv) pv.addEventListener("click", function(){ step(-1); });
-    if(nx) nx.addEventListener("click", function(){ step(1); });
+    if(pv) pv.addEventListener("click", function(){ snap(-1); });
+    if(nx) nx.addEventListener("click", function(){ snap(1); });
     function frame(){
       if(target!==null){
-        x += (target-x)*0.14;
-        if(Math.abs(target-x)<0.5){ x=target; target=null; }
-      } else if(!hover){
-        x -= speed;
+        rot += (target-rot)*0.12;
+        if(Math.abs(target-rot)<0.2){ rot=target; target=null; }
+      } else {
+        rot -= hover ? speed*0.2 : speed;
       }
-      if(half){
-        if(x<=-half){ x+=half; if(target!==null) target+=half; }
-        else if(x>0){ x-=half; if(target!==null) target-=half; }
+      track.style.transform="translateZ(-"+pushZ+"px) rotateY("+rot+"deg)";
+      var bd=1e9, fi=0;
+      for(var k=0;k<n;k++){
+        var eff=Math.abs(norm(k*step+rot));
+        var t=eff/180;
+        cards[k].style.filter="brightness("+(1-0.24*t).toFixed(3)+")";
+        cards[k].style.zIndex=Math.round(1000-eff);
+        if(eff<bd){ bd=eff; fi=k; }
       }
-      track.style.transform="translateX("+x+"px)";
-      setActive(nearest());
+      setActive(fi);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
