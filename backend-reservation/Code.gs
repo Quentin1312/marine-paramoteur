@@ -400,14 +400,14 @@ function weatherData_(){
     var dt=new Date(base.getTime()); dt.setDate(base.getDate()+i);
     var ds=Utilities.formatDate(dt,tz,'yyyy-MM-dd');
     var dow=Number(Utilities.formatDate(dt,tz,'u')), dnum=Number(Utilities.formatDate(dt,tz,'d'));
-    var wind=null,gust=null,precip=null,auto='mid';
+    var wind=null,gust=null,precip=null,code=null,auto='mid';
     if(fc&&fc.daily&&fc.daily.time){
       var k=fc.daily.time.indexOf(ds);
-      if(k>=0){ wind=Math.round(fc.daily.windspeed_10m_max[k]); gust=Math.round(fc.daily.windgusts_10m_max[k]); precip=fc.daily.precipitation_sum[k]; auto=autoVerdict_(wind,gust,precip); }
+      if(k>=0){ wind=Math.round(fc.daily.windspeed_10m_max[k]); gust=Math.round(fc.daily.windgusts_10m_max[k]); precip=fc.daily.precipitation_sum[k]; code=fc.daily.weathercode[k]; auto=autoVerdict_(wind,gust,precip); }
     }
     var state=auto, source='auto', note='';
     if(ov[ds]){ state=ov[ds].verdict; source='steeve'; note=ov[ds].note; }
-    days.push({ date:ds, day:(names[dow]+' '+dnum), state:state, label:stateLabel_(state), wind:wind, gust:gust, precip:precip, note:note, source:source, _auto:auto });
+    days.push({ date:ds, day:(names[dow]+' '+dnum), state:state, label:stateLabel_(state), wind:wind, gust:gust, precip:precip, code:code, note:note, source:source, _auto:auto });
   }
   return days;
 }
