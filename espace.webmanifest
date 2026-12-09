@@ -1,0 +1,14 @@
+{
+  "name": "Espace Steeve — Marine Paramoteur",
+  "short_name": "Espace Steeve",
+  "start_url": "espace.html",
+  "scope": "espace.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050D1A",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    { "src": "favicon-logo.png", "sizes": "128x128", "type": "image/png", "purpose": "any" },
+    { "src": "logo.png", "sizes": "240x240", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
