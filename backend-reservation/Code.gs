@@ -1,9 +1,13 @@
-/*** Marine Paramoteur — réservations (v6 : créneaux + blocage réel + rappel météo J-3) ***/
+/*** Marine Paramoteur — réservations (v7 : créneaux + J-3 + météo auto/Steeve + espace Steeve) ***/
 var SHEET_ID    = '1ZSSLnRa46FLOp7CpyGaTfS3huhKiren0oaOO5-4lJTo';
 var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';   // TEST — remettre steeve18x.ms@gmail.com en prod
 var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
 var LOGO_URL    = 'https://quentin1312.github.io/marine-paramoteur/logo.png';
 var NAVY='#0B1F3A', DEEP='#050D1A', HEAD='#11284A', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#07152A', MUT='#8CA7C2', LINE='rgba(93,184,236,.22)';
+
+/* Météo + espace Steeve */
+var ESPACE_CODE = 'A_DEFINIR';   // ⚠️ REPO PUBLIC : mets le vrai code UNIQUEMENT dans l'éditeur Apps Script, jamais ici
+var METEO_DAYS  = 3;                   // nombre de jours affichés dans l'encart météo
 
 /* Livraison des vidéos (option caméra embarquée). Dossiers Drive du compte qui héberge ce script. */
 var VIDEO_INBOX = 'Marine Paramoteur - Videos a envoyer';
@@ -72,10 +76,23 @@ function doGet(e){
     if(p.callback) return ContentService.createTextOutput(p.callback+'('+js+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return json_(out);
   }
+  // --- météo des prochains jours (JSONP si callback) ---
+  if(p.action==='weather'){
+    var wout={ok:true, days:weatherData_()};
+    var wjs=JSON.stringify(wout);
+    if(p.callback) return ContentService.createTextOutput(p.callback+'('+wjs+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return json_(wout);
+  }
+  // --- espace Steeve (protégé par code) ---
+  if(p.espace!==undefined){
+    if(String(p.espace)!==ESPACE_CODE) return HtmlService.createHtmlOutput(espaceLogin_(String(p.espace)!=='')).setTitle('Espace Steeve');
+    if(p.setdate) setWeather_(p.setdate, p.verdict, p.note);
+    return HtmlService.createHtmlOutput(espacePage_()).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT).setTitle('Espace Steeve — Marine Paramoteur');
+  }
   if(p.action==='reschedule' && p.id) return HtmlService.createHtmlOutput(pageRetour('reschedule', reschedule_(p.id))).setTitle('Marine Paramoteur');
   if(p.action && p.id) return HtmlService.createHtmlOutput(pageRetour(p.action, setStatut(p.id,p.action))).setTitle('Marine Paramoteur');
   var feuille='?'; try{ feuille=SpreadsheetApp.openById(SHEET_ID).getName(); }catch(x){ feuille='ERREUR '+x; }
-  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v6</b> en ligne. Feuille : '+feuille+'</p>');
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v7</b> en ligne. Feuille : '+feuille+'</p>');
 }
 
 /* ===================== CRÉNEAUX ===================== */
@@ -317,6 +334,135 @@ function mailNon(d){
     +'<a href="tel:0667537335" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">Reprogrammer mon vol</a>'
     +path_()+grid_(d);
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','\u00c0 REPROGRAMMER','#FFB4A0'));
+}
+
+/* ===================== MÉTÉO + ESPACE STEEVE ===================== */
+function meteoSheet_(){
+  var ss=SpreadsheetApp.openById(SHEET_ID);
+  var sh=ss.getSheetByName('Meteo')||ss.insertSheet('Meteo');
+  if(sh.getLastRow()===0) sh.appendRow(['Date','Verdict','Note','Maj le']);
+  return sh;
+}
+function meteoOverrides_(){
+  var sh=meteoSheet_(), rows=sh.getDataRange().getValues(), o={};
+  for(var i=1;i<rows.length;i++){ var d=normDate_(rows[i][0]); if(d) o[d]={verdict:normState_(rows[i][1]), note:String(rows[i][2]||'')}; }
+  return o;
+}
+function setWeather_(date, verdict, note){
+  date=normDate_(date); if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')) return;
+  verdict=String(verdict||'').toLowerCase();
+  var sh=meteoSheet_(), rows=sh.getDataRange().getValues(), found=-1;
+  for(var i=1;i<rows.length;i++){ if(normDate_(rows[i][0])===date){ found=i; break; } }
+  if(verdict==='auto'||verdict===''){ if(found>0) sh.deleteRow(found+1); return; }   // Auto = on retire l'override
+  var row=[date, normState_(verdict), note||'', new Date()];
+  if(found>0) sh.getRange(found+1,1,1,4).setValues([row]);
+  else sh.appendRow(row);
+}
+function fetchForecast_(){
+  var cache=CacheService.getScriptCache(), key='openmeteo_v1', c=cache.get(key);
+  if(c) return JSON.parse(c);
+  var url='https://api.open-meteo.com/v1/forecast?latitude='+AURILLAC_LAT+'&longitude='+AURILLAC_LNG
+    +'&daily=windspeed_10m_max,windgusts_10m_max,precipitation_sum,weathercode&timezone=Europe%2FParis&forecast_days=7';
+  try{
+    var res=UrlFetchApp.fetch(url,{muteHttpExceptions:true});
+    if(res.getResponseCode()!==200) return null;
+    var j=JSON.parse(res.getContentText());
+    cache.put(key, JSON.stringify(j), 10800);   // cache 3 h
+    return j;
+  }catch(e){ return null; }
+}
+function autoVerdict_(wind,gust,precip){
+  if(gust==null) return 'mid';
+  precip=precip||0;
+  if(gust>=35 || precip>=5) return 'no';                 // trop de rafales ou de pluie
+  if(gust<=20 && wind<=15 && precip<1) return 'ok';      // calme et sec
+  return 'mid';                                          // entre les deux
+}
+function normState_(v){ v=String(v||'').toLowerCase(); if(v==='favorable')return 'ok'; if(v==='defavorable'||v==='défavorable')return 'no'; if(v==='limite')return 'mid'; return (v==='ok'||v==='mid'||v==='no')?v:'mid'; }
+function stateLabel_(s){ s=normState_(s); return s==='ok'?'Favorable':s==='no'?'Non recommandé':'Conditions limites'; }
+function weatherData_(){
+  var fc=fetchForecast_(), ov=meteoOverrides_(), tz='Europe/Paris', base=new Date(), days=[];
+  var names=['','Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  for(var i=0;i<METEO_DAYS;i++){
+    var dt=new Date(base.getTime()); dt.setDate(base.getDate()+i);
+    var ds=Utilities.formatDate(dt,tz,'yyyy-MM-dd');
+    var dow=Number(Utilities.formatDate(dt,tz,'u')), dnum=Number(Utilities.formatDate(dt,tz,'d'));
+    var wind=null,gust=null,precip=null,auto='mid';
+    if(fc&&fc.daily&&fc.daily.time){
+      var k=fc.daily.time.indexOf(ds);
+      if(k>=0){ wind=Math.round(fc.daily.windspeed_10m_max[k]); gust=Math.round(fc.daily.windgusts_10m_max[k]); precip=fc.daily.precipitation_sum[k]; auto=autoVerdict_(wind,gust,precip); }
+    }
+    var state=auto, source='auto', note='';
+    if(ov[ds]){ state=ov[ds].verdict; source='steeve'; note=ov[ds].note; }
+    days.push({ date:ds, day:(names[dow]+' '+dnum), state:state, label:stateLabel_(state), wind:wind, gust:gust, precip:precip, note:note, source:source, _auto:auto });
+  }
+  return days;
+}
+
+/* ---- Espace Steeve (page protégée par code) ---- */
+function wbtn_(ds,val,lab,active,color){
+  var href=WEBAPP_URL+'?espace='+encodeURIComponent(ESPACE_CODE)+'&setdate='+ds+'&verdict='+val;
+  var bg=active?color:'transparent', fg=active?'#07152A':CREAM, bd=active?color:LINE;
+  return '<a href="'+href+'" target="_top" style="display:inline-block;text-decoration:none;font-size:13px;font-weight:bold;padding:8px 12px;border-radius:999px;background:'+bg+';color:'+fg+';border:1px solid '+bd+';margin:4px 5px 0 0;font-family:Arial,sans-serif;">'+lab+'</a>';
+}
+function espacePage_(){
+  var days=weatherData_(), wx='';
+  for(var i=0;i<days.length;i++){
+    var d=days[i], cur=(d.source==='steeve')?normState_(d.state):'auto';
+    var mto=(d.gust!=null)?('Vent '+d.wind+' · rafales '+d.gust+' km/h'+(d.precip?(' · pluie '+d.precip+' mm'):'')):'Météo indisponible';
+    wx+='<div style="background:'+HEAD+';border:1px solid '+LINE+';border-radius:14px;padding:14px 16px;margin-bottom:10px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">'
+      +'<div style="color:'+CREAM+';font-size:16px;font-weight:bold;font-family:Georgia,serif;">'+d.day+'</div>'
+      +'<div style="color:'+MUT+';font-size:12px;">'+mto+' · auto : '+stateLabel_(d._auto)+'</div></div>'
+      +'<div style="margin-top:8px;">'
+      +wbtn_(d.date,'ok','Favorable',cur==='ok','#1E9E62')
+      +wbtn_(d.date,'mid','Limite',cur==='mid','#C98A1E')
+      +wbtn_(d.date,'no','Non recommandé',cur==='no','#C2412E')
+      +wbtn_(d.date,'auto','Auto',cur==='auto',BLUE)
+      +'</div></div>';
+  }
+  var sh=sheet_(), rows=sh.getDataRange().getValues();
+  var tz='Europe/Paris', today=Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
+  var lim=new Date(); lim.setDate(lim.getDate()+7); var limS=Utilities.formatDate(lim,tz,'yyyy-MM-dd');
+  var items=[];
+  for(var r=1;r<rows.length;r++){
+    var ds=normDate_(rows[r][6]); if(!ds||ds<today||ds>limS) continue;
+    items.push({ds:ds, heure:(rows[r][7]||''), who:((rows[r][1]||'')+' '+(rows[r][2]||'')).trim(), formule:rows[r][5], statut:(rows[r][8]||''), tel:rows[r][4]});
+  }
+  items.sort(function(a,b){ return (a.ds+(a.heure||'')).localeCompare(b.ds+(b.heure||'')); });
+  var fl=items.length?'':'<div style="color:'+MUT+';font-size:14px;">Aucun vol prévu dans les 7 prochains jours.</div>';
+  for(var k=0;k<items.length;k++){
+    var it=items[k], col=it.statut==='Confirmé'?'#39C07E':it.statut==='Refusé'?'#FF8A6A':BLUE;
+    fl+='<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid '+LINE+';font-size:14px;">'
+      +'<div style="color:'+CREAM+';"><b>'+frDate_(it.ds)+'</b>'+(it.heure?(' · '+it.heure):'')+' — '+it.who
+      +'<div style="color:'+MUT+';font-size:12px;">'+it.formule+(it.tel?(' · '+it.tel):'')+'</div></div>'
+      +'<div style="color:'+col+';font-weight:bold;white-space:nowrap;">'+it.statut+'</div></div>';
+  }
+  return espaceShell_(wx, fl);
+}
+function espaceShell_(weatherHtml, flightsHtml){
+  return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+   +'<div style="font-family:Arial,sans-serif;background:'+DEEP+';min-height:100vh;margin:0;padding:24px 14px 60px;color:'+CREAM+';">'
+   +'<div style="max-width:620px;margin:0 auto;">'
+   +'<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;"><img src="'+LOGO_URL+'" width="44" height="44" style="border-radius:50%;"><div><div style="font-size:16px;font-weight:bold;letter-spacing:1px;">ESPACE STEEVE</div><div style="color:'+BLUE+';font-size:11px;letter-spacing:2px;text-transform:uppercase;">Marine Paramoteur</div></div></div>'
+   +'<h2 style="font-size:17px;margin:22px 0 4px;color:'+CREAM+';">Météo des '+METEO_DAYS+' prochains jours</h2>'
+   +'<p style="color:'+MUT+';font-size:12.5px;margin:0 0 12px;">Remplie toute seule. Touche un bouton pour forcer un jour ; « Auto » laisse la météo décider. Ton choix s\'affiche sur le site.</p>'
+   +weatherHtml
+   +'<h2 style="font-size:17px;margin:28px 0 8px;color:'+CREAM+';">Vols des 7 prochains jours</h2>'
+   +flightsHtml
+   +'<div style="margin-top:28px;color:#4E6A86;font-size:11px;text-align:center;">Marine Paramoteur · Espace privé</div>'
+   +'</div></div>';
+}
+function espaceLogin_(err){
+  return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+   +'<div style="font-family:Arial,sans-serif;background:'+DEEP+';min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;">'
+   +'<form action="'+WEBAPP_URL+'" method="get" target="_top" style="background:'+NAVY+';border:1px solid '+LINE+';border-radius:18px;padding:34px;max-width:360px;width:90%;text-align:center;color:'+CREAM+';">'
+   +'<img src="'+LOGO_URL+'" width="60" height="60" style="border-radius:50%;"><h1 style="font-size:19px;margin:14px 0 4px;">Espace Steeve</h1>'
+   +'<p style="color:'+MUT+';font-size:13px;margin:0 0 16px;">Entre ton code d\'accès.</p>'
+   +(err?'<div style="color:#FF8A6A;font-size:13px;margin-bottom:10px;">Code incorrect.</div>':'')
+   +'<input name="espace" type="password" placeholder="Code" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid '+LINE+';background:'+HEAD+';color:'+CREAM+';font-size:15px;">'
+   +'<button type="submit" style="margin-top:12px;width:100%;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;border:0;padding:13px;border-radius:999px;cursor:pointer;">Entrer</button>'
+   +'</form></div>';
 }
 
 /* ===================== RAPPEL MÉTÉO J-3 ===================== */

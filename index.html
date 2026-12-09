@@ -574,5 +574,39 @@ document.addEventListener('DOMContentLoaded', async function() {
 })();
 </script>
 <!--kenburns--><style>@keyframes mpKenBurns{0%{transform:scale(1.04) translate3d(0,0,0)}100%{transform:scale(1.14) translate3d(-2%,-2%,0)}}.mp-kb{animation:mpKenBurns 26s ease-in-out infinite alternate; transform-origin:62% 42%;}@media (prefers-reduced-motion:reduce){.mp-kb{animation:none}}</style>
+<!--meteo--><script>(function(){
+  var API="https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec";
+  var COL={ok:"#1E9E62",mid:"#C98A1E",no:"#C2412E"};
+  function esc(s){return String(s==null?"":s).replace(/[&<>\"]/g,function(c){return ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c];});}
+  var _days=null;
+  function build(days){
+    var host=document.getElementById("vols"); if(!host||document.getElementById("mpMeteo"))return;
+    var cards="";
+    for(var i=0;i<days.length;i++){ var d=days[i]; var c=COL[d.state]||COL.mid;
+      var wind=(d.gust!=null)?("Vent "+d.wind+" · rafales "+d.gust+" km/h"):"";
+      cards+='<div style="flex:1 1 150px;min-width:150px;background:#fff;border:1px solid rgba(11,31,58,.1);border-top:4px solid '+c+';border-radius:14px;padding:16px 16px 14px;box-shadow:0 10px 26px -18px rgba(11,31,58,.55);">'
+        +'<div style="font-family:\'Big Shoulders Display\',sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;color:#0B1F3A;letter-spacing:.04em;">'+esc(d.day)+'</div>'
+        +'<div style="display:inline-flex;align-items:center;gap:7px;margin-top:8px;"><span style="width:9px;height:9px;border-radius:50%;background:'+c+';flex:none;"></span><span style="font-weight:700;font-size:15px;color:'+c+';">'+esc(d.label)+'</span></div>'
+        +(wind?'<div style="color:#5A6B7C;font-size:12.5px;margin-top:8px;">'+esc(wind)+'</div>':'')
+        +(d.note?'<div style="color:#0B1F3A;font-size:12.5px;margin-top:6px;font-style:italic;">“'+esc(d.note)+'”</div>':'')
+        +'</div>';
+    }
+    var band=document.createElement("div"); band.id="mpMeteo";
+    band.style.cssText="background:#F0E9DB;font-family:'Public Sans',system-ui,sans-serif;padding:clamp(28px,5vw,44px) clamp(20px,5vw,80px) 4px;";
+    band.innerHTML='<div style="max-width:1120px;margin:0 auto;">'
+      +'<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">'
+      +'<div><div style="font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:#146092;">Conditions de vol</div>'
+      +'<div style="font-family:\'Big Shoulders Display\',sans-serif;font-weight:900;font-size:clamp(26px,4vw,40px);text-transform:uppercase;color:#0B1F3A;line-height:1;margin-top:4px;">Peut-on voler ces jours-ci ?</div></div>'
+      +'<div style="color:#5A6B7C;font-size:12px;max-width:264px;">Mis à jour automatiquement selon la météo d\'Aurillac, validé par Steeve.</div></div>'
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;">'+cards+'</div></div>';
+    host.parentNode.insertBefore(band, host);
+  }
+  var cb="mpWx"+Math.floor(Math.random()*1e6);
+  window[cb]=function(r){ if(r&&r.ok&&r.days&&r.days.length){ _days=r.days; tryBuild(0);} };
+  function tryBuild(n){ if(document.getElementById("vols")){ build(_days); return;} if(n<40) setTimeout(function(){tryBuild(n+1);},250); }
+  function load(){ var s=document.createElement("script"); s.src=API+"?action=weather&callback="+cb; s.onerror=function(){}; document.body.appendChild(s); }
+  function start(n){ if(document.getElementById("vols")){ load(); return;} if(n<80) setTimeout(function(){start(n+1);},250); }
+  start(0);
+})();</script>
 </body>
 </html>
