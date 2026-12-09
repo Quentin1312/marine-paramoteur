@@ -308,7 +308,7 @@ function setStatut(id, action){
       var statut = action==='accept' ? 'Confirmé' : 'Refusé';
       sh.getRange(i+1,9).setValue(statut);
       if(d.email){
-        if(action==='accept') sendMail_({to:d.email, name:'Marine Paramoteur', subject:'✅ Votre vol est confirmé — Marine Paramoteur', htmlBody:mailOk(d)});
+        if(action==='accept'){ var ics=icsBlob_(d); sendMail_({to:d.email, name:'Marine Paramoteur', subject:'✅ Votre vol est confirmé — Marine Paramoteur', htmlBody:mailOk(d), attachments: ics?[ics]:[]}); }
         else sendMail_({to:d.email, name:'Marine Paramoteur', subject:'Votre demande de vol — Marine Paramoteur', htmlBody:mailNon(d)});
       }
       return {found:true, statut:statut, d:d};
@@ -366,9 +366,46 @@ function stubline_(lab,val,col){
    +'<td valign="middle" align="right" style="padding-left:12px;"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">'+lab+'</div>'
    +'<div style="color:'+col+';font-size:14px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;white-space:nowrap;">'+val+'</div></td></tr></table>';
 }
+function flightTimes_(d){
+  var iso=(d.date instanceof Date)?Utilities.formatDate(d.date,'Europe/Paris','yyyy-MM-dd'):String(d.date||'');
+  var mm=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso); if(!mm) return null;
+  var mins=normHeure_(d.heure); if(mins==null) return null;
+  var dur=blockFor_(d.formule)||90;
+  var start=new Date(+mm[1],+mm[2]-1,+mm[3],Math.floor(mins/60),mins%60,0);
+  return { start:start, end:new Date(start.getTime()+dur*60000) };
+}
+function icsEsc_(s){ return String(s||'').replace(/([,;\\])/g,'\\$1').replace(/\r?\n/g,'\\n'); }
+function icsBlob_(d){
+  var ft=flightTimes_(d); if(!ft) return null;
+  var z=function(x){ return Utilities.formatDate(x,'UTC',"yyyyMMdd'T'HHmmss'Z'"); };
+  var body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Marine Paramoteur//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:'+Utilities.getUuid()+'@marine-paramoteur','DTSTAMP:'+z(new Date()),
+    'DTSTART:'+z(ft.start),'DTEND:'+z(ft.end),
+    'SUMMARY:'+icsEsc_('Vol paramoteur — '+(d.formule||'Marine Paramoteur')),
+    'LOCATION:'+icsEsc_('Aérodrome d\'Aurillac, Cantal'),
+    'DESCRIPTION:'+icsEsc_('Votre vol découverte en paramoteur avec Marine Paramoteur. Contact : 06 67 53 73 35.'),
+    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Rappel vol paramoteur','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  return Utilities.newBlob(body,'text/calendar;charset=utf-8;method=PUBLISH','vol-paramoteur.ics');
+}
+function gcalUrl_(d){
+  var ft=flightTimes_(d); if(!ft) return '';
+  var z=function(x){ return Utilities.formatDate(x,'UTC',"yyyyMMdd'T'HHmmss'Z'"); };
+  var prm={action:'TEMPLATE', text:'Vol paramoteur — '+(d.formule||''), dates:z(ft.start)+'/'+z(ft.end),
+    location:'Aérodrome d\'Aurillac, Cantal', details:'Vol découverte en paramoteur avec Marine Paramoteur. 06 67 53 73 35.'};
+  return 'https://calendar.google.com/calendar/render?'+Object.keys(prm).map(function(k){return k+'='+encodeURIComponent(prm[k]);}).join('&');
+}
+function calBtn_(d){
+  var u=gcalUrl_(d); if(!u) return '';
+  return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 2px;"><tr>'
+   +'<td bgcolor="'+BLUE+'" style="background:'+BLUE+';border-radius:999px;">'
+   +'<a href="'+u+'" style="display:inline-block;color:'+DEEP+';font-weight:bold;font-size:14px;text-decoration:none;padding:13px 24px;font-family:Arial,sans-serif;">&#128197;&nbsp; Ajouter à mon calendrier</a></td></tr></table>'
+   +'<div style="color:'+MUT+';font-size:11px;margin-top:6px;font-family:Arial,sans-serif;">Ou ouvrez le fichier <b>vol-paramoteur.ics</b> joint (Apple, Samsung, Outlook).</div>';
+}
+
 function shell_(eb, inner, stub){
-  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+DEEP+'" style="background:'+DEEP+';"><tr><td align="center" style="padding:26px 12px;">'
-   +'<table role="presentation" width="540" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:540px;max-width:96%;background:'+NAVY+';border-radius:18px;overflow:hidden;border:1px solid '+LINE+';">'
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="background:'+NAVY+';"><tr><td align="center" style="padding:18px 8px;">'
+   +'<table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:600px;max-width:100%;background:'+NAVY+';border-radius:18px;overflow:hidden;border:1px solid '+LINE+';">'
    +'<tr><td bgcolor="'+HEAD+'" style="background:'+HEAD+';padding:18px 24px;">'
      +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
        +'<td width="46" valign="middle"><img src="'+LOGO_URL+'" width="46" height="46" alt="" style="display:block;border-radius:50%;"></td>'
@@ -413,7 +450,7 @@ function mailOk(d){
   var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">&#10003; Vol confirmé</div>'
     +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">C\'est confirmé, '+(d.prenom||'')+' !</div>'
     +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">On vous attend à l\'aérodrome d\'Aurillac. Vêtements chauds et chaussures fermées conseillés.</p>'
-    +path_()+grid_(d);
+    +path_()+grid_(d)+calBtn_(d);
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','CONFIRMÉ', BLUE));
 }
 function mailNon(d){
