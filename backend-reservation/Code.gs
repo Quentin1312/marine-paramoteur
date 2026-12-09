@@ -397,27 +397,32 @@ function gcalUrl_(d){
 }
 function calBtn_(d){
   var u=gcalUrl_(d); if(!u) return '';
-  return '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 2px;"><tr>'
-   +'<td bgcolor="'+BLUE+'" style="background:'+BLUE+';border-radius:999px;">'
-   +'<a href="'+u+'" style="display:inline-block;color:'+DEEP+';font-weight:bold;font-size:14px;text-decoration:none;padding:13px 24px;font-family:Arial,sans-serif;">&#128197;&nbsp; Ajouter à mon calendrier</a></td></tr></table>'
-   +'<div style="color:'+MUT+';font-size:11px;margin-top:6px;font-family:Arial,sans-serif;">Ou ouvrez le fichier <b>vol-paramoteur.ics</b> joint (Apple, Samsung, Outlook).</div>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 2px;"><tr><td style="background:rgba(93,184,236,.06);border:1px solid '+LINE+';border-radius:16px;padding:22px 24px;">'
+   +'<div style="color:'+BLUE+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Ne manquez pas votre vol</div>'
+   +'<div style="color:'+CREAM+';font-size:17px;font-weight:bold;margin:7px 0 15px;font-family:Georgia,serif;">Ajoutez le rendez-vous à votre agenda</div>'
+   +'<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="'+BLUE+'" style="background:'+BLUE+';border-radius:999px;">'
+   +'<a href="'+u+'" style="display:inline-block;color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:14px 32px;font-family:Arial,sans-serif;">Ajouter à mon calendrier</a></td></tr></table>'
+   +'<div style="color:'+MUT+';font-size:12px;margin-top:13px;line-height:1.5;font-family:Arial,sans-serif;">Sur iPhone ou Samsung, ouvrez le fichier <b style="color:#B9D3E6;">vol-paramoteur.ics</b> joint à cet e-mail.</div>'
+   +'</td></tr></table>';
 }
 
 function shell_(eb, inner, stub){
+  var BANNER='https://quentin1312.github.io/marine-paramoteur/mail-banner.jpg';
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="background:'+NAVY+';margin:0;"><tr><td align="center" style="padding:0;">'
-   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:100%;max-width:720px;background:'+NAVY+';">'
-   +'<tr><td bgcolor="'+HEAD+'" style="background:'+HEAD+';padding:18px 24px;">'
+   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:100%;max-width:900px;background:'+NAVY+';">'
+   +'<tr><td style="padding:0;font-size:0;line-height:0;"><img src="'+BANNER+'" width="100%" alt="Marine Paramoteur — le Cantal vu du ciel" style="display:block;width:100%;height:auto;border:0;"></td></tr>'
+   +'<tr><td bgcolor="'+HEAD+'" style="background:'+HEAD+';padding:18px 30px;">'
      +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
-       +'<td width="46" valign="middle"><img src="'+LOGO_URL+'" width="46" height="46" alt="" style="display:block;border-radius:50%;"></td>'
-       +'<td valign="middle" style="padding-left:12px;"><div style="color:'+CREAM+';font-size:15px;font-weight:bold;letter-spacing:2px;font-family:Arial,sans-serif;">MARINE PARAMOTEUR</div>'
+       +'<td width="48" valign="middle"><img src="'+LOGO_URL+'" width="48" height="48" alt="" style="display:block;border-radius:50%;"></td>'
+       +'<td valign="middle" style="padding-left:13px;"><div style="color:'+CREAM+';font-size:17px;font-weight:bold;letter-spacing:2px;font-family:Arial,sans-serif;">MARINE PARAMOTEUR</div>'
          +'<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:3px;font-family:Arial,sans-serif;">'+eb+'</div></td>'
        +'<td valign="middle" align="right"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">FRÉQUENCE</div>'
-         +'<div style="color:'+BLUE+';font-size:14px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;">121.500</div></td>'
+         +'<div style="color:'+BLUE+';font-size:15px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;">121.500</div></td>'
      +'</tr></table></td></tr>'
-   +'<tr><td style="padding:24px 24px 10px;">'+inner+'</td></tr>'
-   +'<tr><td style="padding:4px 24px;"><div style="border-top:2px dashed '+LINE+';font-size:0;line-height:0;">&nbsp;</div></td></tr>'
-   +'<tr><td bgcolor="'+STUB+'" style="background:'+STUB+';padding:16px 24px;">'+stub+'</td></tr>'
-   +'<tr><td bgcolor="'+DEEP+'" style="background:'+DEEP+';padding:14px 24px;color:'+MUT+';font-size:11px;text-align:center;font-family:Arial,sans-serif;">Marine Paramoteur · 06 67 53 73 35 · Aérodrome d\'Aurillac</td></tr>'
+   +'<tr><td style="padding:30px 30px 14px;">'+inner+'</td></tr>'
+   +'<tr><td style="padding:4px 30px;"><div style="border-top:2px dashed '+LINE+';font-size:0;line-height:0;">&nbsp;</div></td></tr>'
+   +'<tr><td bgcolor="'+STUB+'" style="background:'+STUB+';padding:20px 30px;">'+stub+'</td></tr>'
+   +'<tr><td bgcolor="'+DEEP+'" style="background:'+DEEP+';padding:18px 30px;color:'+MUT+';font-size:11px;text-align:center;font-family:Arial,sans-serif;">Marine Paramoteur · <a href="tel:0667537335" style="color:'+MUT+';text-decoration:none;">06 67 53 73 35</a> · Aérodrome d\'Aurillac · Cantal</td></tr>'
    +'</table></td></tr></table>';
 }
 function mailSteeve(p, deja, id){
@@ -430,7 +435,10 @@ function mailSteeve(p, deja, id){
     +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol à valider</div>'
     +badge+path_()+grid_(p)+pmrBlock_(p)
     +'<div style="margin-top:4px;"><div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Contact</div>'
-      +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  ·  '+p.tel):'')+'</div></div>'
+      +'<div style="margin-top:4px;font-family:Georgia,serif;font-size:14px;">'
+        +(p.email?('<a href="mailto:'+p.email+'" style="color:'+CREAM+';text-decoration:none;">'+p.email+'</a>'):'')
+        +(p.tel?('<span style="color:'+MUT+';">&nbsp;&nbsp;&middot;&nbsp;&nbsp;</span><a href="tel:'+String(p.tel).replace(/[^0-9+]/g,'')+'" style="color:'+BLUE+';text-decoration:none;font-weight:bold;">'+p.tel+'</a>'):'')
+      +'</div></div>'
     +'<div style="margin-top:10px;color:'+MUT+';font-size:11px;font-family:Arial,sans-serif;">Code vidéo (nom du fichier à déposer) : <b style="color:'+BLUE+';font-size:13px;font-family:Georgia,serif;letter-spacing:1px;">'+codeFor_(id)+'</b></div>'
     +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce créneau ?</p>'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
