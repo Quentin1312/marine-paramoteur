@@ -380,6 +380,7 @@ function autoVerdict_(wind,gust,precip){
 }
 function normState_(v){ v=String(v||'').toLowerCase(); if(v==='favorable')return 'ok'; if(v==='defavorable'||v==='défavorable')return 'no'; if(v==='limite')return 'mid'; return (v==='ok'||v==='mid'||v==='no')?v:'mid'; }
 function stateLabel_(s){ s=normState_(s); return s==='ok'?'Favorable':s==='no'?'Non recommandé':'Conditions limites'; }
+function esc_(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function weatherData_(){
   var fc=fetchForecast_(), ov=meteoOverrides_(), tz='Europe/Paris', base=new Date(), days=[];
   var names=['','Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
@@ -414,12 +415,20 @@ function espacePage_(){
       +'<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;">'
       +'<div style="color:'+CREAM+';font-size:16px;font-weight:bold;font-family:Georgia,serif;">'+d.day+'</div>'
       +'<div style="color:'+MUT+';font-size:12px;">'+mto+' · auto : '+stateLabel_(d._auto)+'</div></div>'
-      +'<div style="margin-top:8px;">'
-      +wbtn_(d.date,'ok','Favorable',cur==='ok','#1E9E62')
-      +wbtn_(d.date,'mid','Limite',cur==='mid','#C98A1E')
-      +wbtn_(d.date,'no','Non recommandé',cur==='no','#C2412E')
-      +wbtn_(d.date,'auto','Auto',cur==='auto',BLUE)
-      +'</div></div>';
+      +'<form action="'+WEBAPP_URL+'" method="get" target="_top" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">'
+      +'<input type="hidden" name="espace" value="'+esc_(ESPACE_CODE)+'">'
+      +'<input type="hidden" name="setdate" value="'+d.date+'">'
+      +'<select name="verdict" style="padding:9px 10px;border-radius:9px;border:1px solid '+LINE+';background:'+NAVY+';color:'+CREAM+';font-size:14px;">'
+      +'<option value="auto"'+(cur==='auto'?' selected':'')+'>Auto (météo décide)</option>'
+      +'<option value="ok"'+(cur==='ok'?' selected':'')+'>Favorable</option>'
+      +'<option value="mid"'+(cur==='mid'?' selected':'')+'>Conditions limites</option>'
+      +'<option value="no"'+(cur==='no'?' selected':'')+'>Non recommandé</option>'
+      +'</select>'
+      +'<input type="text" name="note" value="'+esc_(d.note)+'" maxlength="90" placeholder="Note (ex. vent fort le matin)" style="flex:1 1 180px;min-width:150px;padding:9px 12px;border-radius:9px;border:1px solid '+LINE+';background:'+NAVY+';color:'+CREAM+';font-size:14px;">'
+      +'<button type="submit" style="background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:14px;border:0;padding:10px 18px;border-radius:999px;cursor:pointer;">Enregistrer</button>'
+      +'</form>'
+      +'<div style="color:'+MUT+';font-size:11px;margin-top:6px;">La note s\'affiche sur le site. « Auto » laisse la météo décider (efface ta note).</div>'
+      +'</div>';
   }
   var sh=sheet_(), rows=sh.getDataRange().getValues();
   var tz='Europe/Paris', today=Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
