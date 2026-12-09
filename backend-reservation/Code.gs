@@ -483,10 +483,15 @@ function installReminderTrigger(){
 
 function test_remindJ3(){ Logger.log(remindJ3() + ' rappel(s) envoyé(s).'); }
 
+function autoriser_meteo(){
+  var r=UrlFetchApp.fetch('https://api.open-meteo.com/v1/forecast?latitude='+AURILLAC_LAT+'&longitude='+AURILLAC_LNG+'&daily=weathercode&timezone=Europe%2FParis');
+  Logger.log('OK ' + r.getResponseCode());
+}
+
 function test_meteo(){
   CacheService.getScriptCache().remove('openmeteo_v1');
   var fc = fetchForecast_();
-  if(!fc || !fc.daily){ Logger.log('Open-Meteo : aucune donnee (scope requete externe pas autorise ?).'); return; }
+  if(!fc || !fc.daily){ Logger.log('Open-Meteo : aucune donnee.'); return; }
   weatherData_().forEach(function(d){
     Logger.log(d.day + ' -> ' + d.label + ' (vent ' + d.wind + ' / rafales ' + d.gust + ', pluie ' + d.precip + ', code ' + d.code + ')');
   });
