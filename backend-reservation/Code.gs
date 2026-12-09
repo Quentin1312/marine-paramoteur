@@ -1,46 +1,37 @@
-/*** Marine Paramoteur — réservations (v7 : créneaux + J-3 + météo auto/Steeve + espace Steeve) ***/
 var SHEET_ID    = '1ZSSLnRa46FLOp7CpyGaTfS3huhKiren0oaOO5-4lJTo';
-var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';   // TEST — remettre steeve18x.ms@gmail.com en prod
+var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';
 var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
 var LOGO_URL    = 'https://quentin1312.github.io/marine-paramoteur/logo.png';
 var NAVY='#0B1F3A', DEEP='#050D1A', HEAD='#11284A', BLUE='#5DB8EC', CREAM='#F0E9DB', STUB='#07152A', MUT='#8CA7C2', LINE='rgba(93,184,236,.22)';
 
-/* Météo + espace Steeve */
-var ESPACE_CODE = 'A_DEFINIR';   // ⚠️ REPO PUBLIC : mets le vrai code UNIQUEMENT dans l'éditeur Apps Script, jamais ici
-var METEO_DAYS  = 3;                   // nombre de jours affichés dans l'encart météo
+var ESPACE_CODE = 'A_DEFINIR';
+var METEO_DAYS  = 3;
 
-/* Livraison des vidéos (option caméra embarquée). Dossiers Drive du compte qui héberge ce script. */
 var VIDEO_INBOX = 'Marine Paramoteur - Videos a envoyer';
 var VIDEO_SENT  = 'Marine Paramoteur - Videos envoyees';
 function codeFor_(id){ return String(id||'').replace(/[^0-9A-Za-z]/g,'').slice(0,6).toUpperCase(); }
 
-/* Dispos de Steeve (06/12/2026) : 7j/7, saison mars→début décembre,
-   du lever au coucher du soleil SAUF 12h-15h, 6 vols/jour max, poids max 115 kg.
-   Chaque vol bloque sa durée + 30 min (remballage). */
 var AURILLAC_LAT = 44.926, AURILLAC_LNG = 2.444;
-var MIDI_DEB = 12*60, MIDI_FIN = 15*60;   // créneau midi fermé
+var MIDI_DEB = 12*60, MIDI_FIN = 15*60;
 var MAX_VOLS_JOUR = 6;
 var POIDS_MAX = 115;
-var LEAD_MIN = 120;                        // délai mini avant un vol le jour même
+var LEAD_MIN = 120;
 
-/* Durée bloquée par formule (vol + 30 min de remballage), en minutes */
 function blockFor_(formule){
   var f = String(formule||'').toLowerCase();
-  if(/d.couverte/.test(f)) return 60;      // 20-25 min + 30
-  if(/paysage/.test(f))    return 90;      // 45-50 min + 30
-  if(/grand\s*cantal/.test(f)) return 90;  // 1 h + 30
-  if(/mesure|prestige/.test(f)) return 150;// 1h30-2h + 30
-  return 90;                               // accessible / inconnu
+  if(/d.couverte/.test(f)) return 60;
+  if(/paysage/.test(f))    return 90;
+  if(/grand\s*cantal/.test(f)) return 90;
+  if(/mesure|prestige/.test(f)) return 150;
+  return 90;
 }
 
-/** À EXÉCUTER UNE FOIS après déploiement : autorise feuille + mails, remplit une ligne, envoie les 2 mails. */
 function test(){
   var fake = { prenom:'Test', nom:'Vol', email:NOTIF_EMAIL, tel:'0601020304',
     date:'2027-04-15', heure:'10:00', formule:'Vol Paysage (test)', poids:'78' };
   var out = doPost({ postData:{ contents: JSON.stringify(fake) } });
   Logger.log(out.getContent());
 }
-/** Pour vérifier le calcul des créneaux dans l'éditeur. */
 function test_slots(){
   Logger.log(JSON.stringify(slotsFor_('2027-04-15','Découverte')));
 }
@@ -69,21 +60,18 @@ function doPost(e){
 
 function doGet(e){
   var p=(e&&e.parameter)||{};
-  // --- créneaux disponibles (JSONP si callback) ---
   if(p.action==='slots'){
     var out; try{ out=slotsFor_(p.date, p.formule); }catch(err){ out={ok:false, error:String(err)}; }
     var js=JSON.stringify(out);
     if(p.callback) return ContentService.createTextOutput(p.callback+'('+js+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return json_(out);
   }
-  // --- météo des prochains jours (JSONP si callback) ---
   if(p.action==='weather'){
     var wout={ok:true, days:weatherData_()};
     var wjs=JSON.stringify(wout);
     if(p.callback) return ContentService.createTextOutput(p.callback+'('+wjs+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return json_(wout);
   }
-  // --- espace Steeve (protégé par code) ---
   if(p.espace!==undefined){
     if(String(p.espace)!==ESPACE_CODE) return HtmlService.createHtmlOutput(espaceLogin_(String(p.espace)!=='')).setTitle('Espace Steeve');
     if(p.setdate) setWeather_(p.setdate, p.verdict, p.note);
@@ -96,7 +84,6 @@ function doGet(e){
   return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v7</b> en ligne. Feuille : '+feuille+'</p>');
 }
 
-/* ===================== CRÉNEAUX ===================== */
 function slotsFor_(dateStr, formule){
   dateStr = normDate_(dateStr);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||'')) return {ok:false, error:'date invalide'};
@@ -107,7 +94,6 @@ function slotsFor_(dateStr, formule){
   if(!sun) return {ok:true, slots:[]};
   var B=blockFor_(formule);
 
-  // réservations déjà prises ce jour (tout sauf Refusé)
   var sh=sheet_(), rows=sh.getDataRange().getValues(), taken=[], count=0;
   for(var i=1;i<rows.length;i++){
     if(normDate_(rows[i][6])!==dateStr) continue;
@@ -118,7 +104,6 @@ function slotsFor_(dateStr, formule){
   }
   if(count>=MAX_VOLS_JOUR) return {ok:true, full:true, slots:[], remaining:0};
 
-  // délai mini si c'est aujourd'hui
   var minStart = -1;
   var today = Utilities.formatDate(new Date(),'Europe/Paris','yyyy-MM-dd');
   if(dateStr===today){
@@ -126,7 +111,6 @@ function slotsFor_(dateStr, formule){
     minStart = nowMin + LEAD_MIN;
   }
 
-  // fenêtres : [lever,12h) et [15h,coucher]
   var wins=[[sun.rise, MIDI_DEB],[MIDI_FIN, sun.set]];
   var step=30, slots=[];
   for(var w=0; w<wins.length; w++){
@@ -144,11 +128,10 @@ function slotsFor_(dateStr, formule){
 
 function inSeason_(mo,da){ return (mo>=3 && mo<=11) || (mo===12 && da<=10); }
 
-/* Lever / coucher du soleil pour Aurillac, en minutes locales (Europe/Paris). */
 function sunTimes_(d){
   var rise=sunCalc_(d,true), set=sunCalc_(d,false);
   if(rise==null||set==null) return null;
-  var off=parisOffset_(d); // heures
+  var off=parisOffset_(d);
   return { rise: clampMin_(Math.round((rise+off)*60)), set: clampMin_(Math.round((set+off)*60)) };
 }
 function sunCalc_(d, isRise){
@@ -165,10 +148,10 @@ function sunCalc_(d, isRise){
   if(cosH>1||cosH<-1) return null;
   var H = isRise ? 360 - (Math.acos(cosH)/rad) : (Math.acos(cosH)/rad); H=H/15;
   var T = H + RA - (0.06571*t) - 6.622;
-  return mod_(T - lngHour, 24); // heures UTC
+  return mod_(T - lngHour, 24);
 }
 function parisOffset_(d){
-  var z=Utilities.formatDate(d,'Europe/Paris','Z'); // ex +0200
+  var z=Utilities.formatDate(d,'Europe/Paris','Z');
   var sign = z.charAt(0)==='-' ? -1 : 1;
   return sign*(parseInt(z.substr(1,2),10) + parseInt(z.substr(3,2),10)/60);
 }
@@ -227,7 +210,6 @@ function setStatut(id, action){
   return {found:false};
 }
 
-/* ---------- Emails : carte d'embarquement ---------- */
 function frDate_(s){
   var v = (s instanceof Date) ? Utilities.formatDate(s,'Europe/Paris','yyyy-MM-dd') : String(s||'');
   var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
@@ -243,7 +225,7 @@ function barcode_(){
 function stat_(l,v,col){
   return '<td width="50%" valign="top" style="padding:0 8px 0 0;">'
    +'<div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">'+l+'</div>'
-   +'<div style="color:'+(col||CREAM)+';font-size:16px;font-weight:bold;font-family:Georgia,\'Times New Roman\',serif;margin-top:4px;line-height:1.25;">'+(v||'\u2014')+'</div></td>';
+   +'<div style="color:'+(col||CREAM)+';font-size:16px;font-weight:bold;font-family:Georgia,\'Times New Roman\',serif;margin-top:4px;line-height:1.25;">'+(v||'—')+'</div></td>';
 }
 function path_(){
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 2px;"><tr>'
@@ -254,11 +236,11 @@ function path_(){
    +'<td width="12" align="right" style="color:'+BLUE+';font-size:15px;line-height:1;">&#9873;</td></tr></table>';
 }
 function grid_(p){
-  var passager=(p.prenom||'')+' '+(p.nom||'')+(p.poids?('  \u00b7  '+p.poids+' kg'):'');
+  var passager=(p.prenom||'')+' '+(p.nom||'')+(p.poids?('  ·  '+p.poids+' kg'):'');
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 6px;">'
    +'<tr>'+stat_('Passager',passager)+stat_('Vol',p.formule)+'</tr>'
    +'<tr><td colspan="2" style="height:16px;font-size:0;line-height:0;">&nbsp;</td></tr>'
-   +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'\u00e0 d\u00e9finir',BLUE)+'</tr></table>';
+   +'<tr>'+stat_('Date',frDate_(p.date))+stat_('Heure',p.heure||'à définir',BLUE)+'</tr></table>';
 }
 function pmrBlock_(p){
   if(!(p && (p.pmr==='oui' || p.pmr===true))) return '';
@@ -285,59 +267,58 @@ function shell_(eb, inner, stub){
        +'<td width="46" valign="middle"><img src="'+LOGO_URL+'" width="46" height="46" alt="" style="display:block;border-radius:50%;"></td>'
        +'<td valign="middle" style="padding-left:12px;"><div style="color:'+CREAM+';font-size:15px;font-weight:bold;letter-spacing:2px;font-family:Arial,sans-serif;">MARINE PARAMOTEUR</div>'
          +'<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-top:3px;font-family:Arial,sans-serif;">'+eb+'</div></td>'
-       +'<td valign="middle" align="right"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">FR\u00c9QUENCE</div>'
+       +'<td valign="middle" align="right"><div style="color:'+MUT+';font-size:9px;letter-spacing:2px;font-family:Arial,sans-serif;">FRÉQUENCE</div>'
          +'<div style="color:'+BLUE+';font-size:14px;font-weight:bold;font-family:Georgia,serif;margin-top:2px;">121.500</div></td>'
      +'</tr></table></td></tr>'
    +'<tr><td style="padding:24px 24px 10px;">'+inner+'</td></tr>'
    +'<tr><td style="padding:4px 24px;"><div style="border-top:2px dashed '+LINE+';font-size:0;line-height:0;">&nbsp;</div></td></tr>'
    +'<tr><td bgcolor="'+STUB+'" style="background:'+STUB+';padding:16px 24px;">'+stub+'</td></tr>'
-   +'<tr><td bgcolor="'+DEEP+'" style="background:'+DEEP+';padding:14px 24px;color:'+MUT+';font-size:11px;text-align:center;font-family:Arial,sans-serif;">Marine Paramoteur \u00b7 06 67 53 73 35 \u00b7 A\u00e9rodrome d\'Aurillac</td></tr>'
+   +'<tr><td bgcolor="'+DEEP+'" style="background:'+DEEP+';padding:14px 24px;color:'+MUT+';font-size:11px;text-align:center;font-family:Arial,sans-serif;">Marine Paramoteur · 06 67 53 73 35 · Aérodrome d\'Aurillac</td></tr>'
    +'</table></td></tr></table>';
 }
 function mailSteeve(p, deja, id){
   var accept=WEBAPP_URL+'?action=accept&id='+encodeURIComponent(id);
   var refuse=WEBAPP_URL+'?action=refuse&id='+encodeURIComponent(id);
   var badge = deja>0
-    ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#2A2410" style="background:#2A2410;border:1px solid rgba(255,190,70,.5);border-radius:12px;padding:11px 15px;color:#FFD88A;font-size:13px;font-family:Arial,sans-serif;">&#9873; Client fid\u00e8le \u2014 d\u00e9j\u00e0 <b>'+deja+'</b> vol(s) r\u00e9serv\u00e9(s).</td></tr></table>'
+    ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#2A2410" style="background:#2A2410;border:1px solid rgba(255,190,70,.5);border-radius:12px;padding:11px 15px;color:#FFD88A;font-size:13px;font-family:Arial,sans-serif;">&#9873; Client fidèle — déjà <b>'+deja+'</b> vol(s) réservé(s).</td></tr></table>'
     : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#0E2238" style="background:#0E2238;border:1px solid '+LINE+';border-radius:12px;padding:11px 15px;color:'+BLUE+';font-size:13px;font-family:Arial,sans-serif;">Nouveau passager.</td></tr></table>';
-  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande de r\u00e9servation</div>'
-    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol \u00e0 valider</div>'
+  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande de réservation</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol à valider</div>'
     +badge+path_()+grid_(p)+pmrBlock_(p)
     +'<div style="margin-top:4px;"><div style="color:'+MUT+';font-size:10px;letter-spacing:2px;text-transform:uppercase;font-family:Arial,sans-serif;">Contact</div>'
-      +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  \u00b7  '+p.tel):'')+'</div></div>'
-    +'<div style="margin-top:10px;color:'+MUT+';font-size:11px;font-family:Arial,sans-serif;">Code vid\u00e9o (nom du fichier \u00e0 d\u00e9poser) : <b style="color:'+BLUE+';font-size:13px;font-family:Georgia,serif;letter-spacing:1px;">'+codeFor_(id)+'</b></div>'
-    +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce cr\u00e9neau ?</p>'
+      +'<div style="color:'+CREAM+';font-size:14px;font-family:Georgia,serif;margin-top:4px;">'+(p.email||'')+(p.tel?('  ·  '+p.tel):'')+'</div></div>'
+    +'<div style="margin-top:10px;color:'+MUT+';font-size:11px;font-family:Arial,sans-serif;">Code vidéo (nom du fichier à déposer) : <b style="color:'+BLUE+';font-size:13px;font-family:Georgia,serif;letter-spacing:1px;">'+codeFor_(id)+'</b></div>'
+    +'<p style="color:#A9C7DE;font-size:14px;margin:18px 0 12px;font-family:Arial,sans-serif;">Peux-tu assurer ce créneau ?</p>'
     +'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     +'<td style="padding-right:10px;"><a href="'+accept+'" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">&#10003;&nbsp; Accepter le vol</a></td>'
     +'<td><a href="'+refuse+'" style="display:inline-block;color:#FFB4A0;font-weight:bold;font-size:15px;text-decoration:none;padding:12px 22px;border-radius:999px;border:1px solid rgba(255,120,90,.6);font-family:Arial,sans-serif;">&#10007;&nbsp; Refuser</a></td>'
     +'</tr></table>';
-  return shell_('Contr\u00f4le de vol', inner, stubline_('EMBARQUEMENT',(p.prenom||'').toUpperCase()+' / MP', CREAM));
+  return shell_('Contrôle de vol', inner, stubline_('EMBARQUEMENT',(p.prenom||'').toUpperCase()+' / MP', CREAM));
 }
 function mailRecu(p){
-  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande enregistr\u00e9e</div>'
+  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande enregistrée</div>'
     +'<div style="color:'+CREAM+';font-size:25px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">Merci '+(p.prenom||'')+' !</div>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">Votre demande est bien re\u00e7ue. Steeve v\u00e9rifie la disponibilit\u00e9 et vous confirme le cr\u00e9neau tr\u00e8s vite.</p>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">Votre demande est bien reçue. Steeve vérifie la disponibilité et vous confirme le créneau très vite.</p>'
     +path_()+grid_(p);
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','EN ATTENTE', BLUE));
 }
 function mailOk(d){
-  var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">&#10003; Vol confirm\u00e9</div>'
-    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">C\'est confirm\u00e9, '+(d.prenom||'')+' !</div>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">On vous attend \u00e0 l\'a\u00e9rodrome d\'Aurillac. V\u00eatements chauds et chaussures ferm\u00e9es conseill\u00e9s.</p>'
+  var inner='<div style="color:'+BLUE+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">&#10003; Vol confirmé</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 11px;font-family:Georgia,serif;">C\'est confirmé, '+(d.prenom||'')+' !</div>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 4px;font-family:Arial,sans-serif;">On vous attend à l\'aérodrome d\'Aurillac. Vêtements chauds et chaussures fermées conseillés.</p>'
     +path_()+grid_(d);
-  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','CONFIRM\u00c9', BLUE));
+  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','CONFIRMÉ', BLUE));
 }
 function mailNon(d){
-  var inner='<div style="color:#FFB4A0;font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Vol \u00e0 reprogrammer</div>'
+  var inner='<div style="color:#FFB4A0;font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Vol à reprogrammer</div>'
     +'<div style="color:'+CREAM+';font-size:23px;font-weight:bold;margin:7px 0 10px;font-family:Georgia,serif;">Au sujet de votre vol</div>'
-    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 10px;font-family:Arial,sans-serif;">Bonjour '+(d.prenom||'')+', le cr\u00e9neau du <b>'+frDate_(d.date)+(d.heure?(' \u00e0 '+d.heure):'')+'</b> n\'est malheureusement pas possible (disponibilit\u00e9 ou m\u00e9t\u00e9o).</p>'
+    +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 10px;font-family:Arial,sans-serif;">Bonjour '+(d.prenom||'')+', le créneau du <b>'+frDate_(d.date)+(d.heure?(' à '+d.heure):'')+'</b> n\'est malheureusement pas possible (disponibilité ou météo).</p>'
     +'<p style="color:#C9D7E0;font-size:15px;line-height:1.6;margin:0 0 14px;font-family:Arial,sans-serif;">Proposez-nous une autre date, on trouve une solution.</p>'
     +'<a href="tel:0667537335" style="display:inline-block;background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:15px;text-decoration:none;padding:13px 26px;border-radius:999px;font-family:Arial,sans-serif;">Reprogrammer mon vol</a>'
     +path_()+grid_(d);
-  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','\u00c0 REPROGRAMMER','#FFB4A0'));
+  return shell_('Carte d\'embarquement', inner, stubline_('STATUT','À REPROGRAMMER','#FFB4A0'));
 }
 
-/* ===================== MÉTÉO + ESPACE STEEVE ===================== */
 function meteoSheet_(){
   var ss=SpreadsheetApp.openById(SHEET_ID);
   var sh=ss.getSheetByName('Meteo')||ss.insertSheet('Meteo');
@@ -354,7 +335,7 @@ function setWeather_(date, verdict, note){
   verdict=String(verdict||'').toLowerCase();
   var sh=meteoSheet_(), rows=sh.getDataRange().getValues(), found=-1;
   for(var i=1;i<rows.length;i++){ if(normDate_(rows[i][0])===date){ found=i; break; } }
-  if(verdict==='auto'||verdict===''){ if(found>0) sh.deleteRow(found+1); return; }   // Auto = on retire l'override
+  if(verdict==='auto'||verdict===''){ if(found>0) sh.deleteRow(found+1); return; }
   var row=[date, normState_(verdict), note||'', new Date()];
   if(found>0) sh.getRange(found+1,1,1,4).setValues([row]);
   else sh.appendRow(row);
@@ -379,16 +360,16 @@ function fetchForecast_(){
     var res=UrlFetchApp.fetch(url,{muteHttpExceptions:true});
     if(res.getResponseCode()!==200) return null;
     var j=JSON.parse(res.getContentText());
-    cache.put(key, JSON.stringify(j), 10800);   // cache 3 h
+    cache.put(key, JSON.stringify(j), 10800);
     return j;
   }catch(e){ return null; }
 }
 function autoVerdict_(wind,gust,precip){
   if(gust==null) return 'mid';
   precip=precip||0;
-  if(gust>=35 || precip>=5) return 'no';                 // trop de rafales ou de pluie
-  if(gust<=20 && wind<=15 && precip<1) return 'ok';      // calme et sec
-  return 'mid';                                          // entre les deux
+  if(gust>=35 || precip>=5) return 'no';
+  if(gust<=20 && wind<=15 && precip<1) return 'ok';
+  return 'mid';
 }
 function normState_(v){ v=String(v||'').toLowerCase(); if(v==='favorable')return 'ok'; if(v==='defavorable'||v==='défavorable')return 'no'; if(v==='limite')return 'mid'; return (v==='ok'||v==='mid'||v==='no')?v:'mid'; }
 function stateLabel_(s){ s=normState_(s); return s==='ok'?'Favorable':s==='no'?'Non recommandé':'Conditions limites'; }
@@ -412,7 +393,6 @@ function weatherData_(){
   return days;
 }
 
-/* ---- Espace Steeve (page protégée par code) ---- */
 function wbtn_(ds,val,lab,active,color){
   var href=WEBAPP_URL+'?espace='+encodeURIComponent(ESPACE_CODE)+'&setdate='+ds+'&verdict='+val;
   var bg=active?color:'transparent', fg=active?'#07152A':CREAM, bd=active?color:LINE;
@@ -494,8 +474,6 @@ function espaceLogin_(err){
    +'</form></div>';
 }
 
-/* ===================== RAPPEL MÉTÉO J-3 ===================== */
-/** À EXÉCUTER UNE FOIS : installe le rappel J-3 quotidien (vers 9h, heure de Paris). */
 function installReminderTrigger(){
   var trigs=ScriptApp.getProjectTriggers();
   for(var i=0;i<trigs.length;i++){ if(trigs[i].getHandlerFunction()==='remindJ3') ScriptApp.deleteTrigger(trigs[i]); }
@@ -503,31 +481,37 @@ function installReminderTrigger(){
   Logger.log('Rappel J-3 installé : tous les jours vers 9h.');
 }
 
-/** Pour tester à la main dans l'éditeur (envoie les rappels du jour sans attendre le déclencheur). */
 function test_remindJ3(){ Logger.log(remindJ3() + ' rappel(s) envoyé(s).'); }
 
-/** Chaque jour : prévient Steeve des vols CONFIRMÉS dans 3 jours (« vérifie la météo »). Un seul mail par vol. */
+function test_meteo(){
+  CacheService.getScriptCache().remove('openmeteo_v1');
+  var fc = fetchForecast_();
+  if(!fc || !fc.daily){ Logger.log('Open-Meteo : aucune donnee (scope requete externe pas autorise ?).'); return; }
+  weatherData_().forEach(function(d){
+    Logger.log(d.day + ' -> ' + d.label + ' (vent ' + d.wind + ' / rafales ' + d.gust + ', pluie ' + d.precip + ', code ' + d.code + ')');
+  });
+}
+
 function remindJ3(){
   var tz='Europe/Paris';
   var target=new Date(); target.setDate(target.getDate()+3);
   var targetStr=Utilities.formatDate(target, tz, 'yyyy-MM-dd');
   var sh=sheet_(), rows=sh.getDataRange().getValues(), n=0;
   for(var i=1;i<rows.length;i++){
-    if((rows[i][8]||'').toString()!=='Confirmé') continue;      // uniquement les vols confirmés
-    if(normDate_(rows[i][6])!==targetStr) continue;             // date du vol = aujourd'hui + 3
-    if(String(rows[i][13]||'').trim()!=='') continue;           // déjà rappelé (col N)
+    if((rows[i][8]||'').toString()!=='Confirmé') continue;
+    if(normDate_(rows[i][6])!==targetStr) continue;
+    if(String(rows[i][13]||'').trim()!=='') continue;
     var id=rows[i][9];
     var p={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], tel:rows[i][4], formule:rows[i][5], date:rows[i][6], heure:rows[i][7], poids:rows[i][10] };
     sendMail_({ to:NOTIF_EMAIL, name:'Marine Paramoteur',
       subject:'🌤️ Vol dans 3 jours — '+(p.prenom||'')+' '+(p.nom||'')+' — vérifie la météo', htmlBody: mailJ3(p, id) });
-    sh.getRange(i+1,14).setValue(new Date());                   // col N = rappel J-3 envoyé le
+    sh.getRange(i+1,14).setValue(new Date());
     n++;
   }
   Logger.log(n+' rappel(s) J-3 envoyé(s) pour le '+targetStr);
   return n;
 }
 
-/** Depuis le mail J-3 : libère le créneau (statut Refusé) et envoie au client le mail « proposez une autre date ». */
 function reschedule_(id){
   var sh=sheet_(), rows=sh.getDataRange().getValues();
   for(var i=1;i<rows.length;i++){
@@ -535,7 +519,7 @@ function reschedule_(id){
       var d={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], formule:rows[i][5], date:rows[i][6], heure:rows[i][7], poids:rows[i][10] };
       var cur=(rows[i][8]||'').toString();
       if(cur==='Refusé') return {found:true, already:true, statut:cur, d:d};
-      sh.getRange(i+1,9).setValue('Refusé');                    // libère le créneau
+      sh.getRange(i+1,9).setValue('Refusé');
       if(d.email) sendMail_({to:d.email, name:'Marine Paramoteur', subject:'Votre vol — proposez une autre date', htmlBody:mailNon(d)});
       return {found:true, rescheduled:true, d:d};
     }
@@ -555,13 +539,11 @@ function mailJ3(p, id){
   return shell_('Météo · J-3', inner, stubline_('DÉPART', (p.prenom||'').toUpperCase()+' / MP', BLUE));
 }
 
-/* ===================== LIVRAISON VIDÉO ===================== */
 function getOrCreateFolder_(name){
   var it = DriveApp.getFoldersByName(name);
   return it.hasNext() ? it.next() : DriveApp.createFolder(name);
 }
 
-/** À EXÉCUTER UNE FOIS : crée les 2 dossiers Drive + installe le déclencheur auto (toutes les 15 min). */
 function setupVideo(){
   var inbox = getOrCreateFolder_(VIDEO_INBOX);
   var sent  = getOrCreateFolder_(VIDEO_SENT);
@@ -573,7 +555,6 @@ function setupVideo(){
   Logger.log('Déclencheur installé : deliverVideos toutes les 15 min.');
 }
 
-/** Scanne le dossier de dépôt, envoie chaque vidéo au bon client (auto + exécutable à la main). */
 function deliverVideos(){
   var inbox = getOrCreateFolder_(VIDEO_INBOX);
   var sent  = getOrCreateFolder_(VIDEO_SENT);
@@ -581,21 +562,21 @@ function deliverVideos(){
   var files = inbox.getFiles(), n = 0;
   while(files.hasNext()){
     var f = files.next();
-    var base = f.getName().replace(/\.[^.]+$/,'');            // sans extension
-    var token = base.split(/[\s_\-]/)[0].toUpperCase();       // 1er bloc = code
+    var base = f.getName().replace(/\.[^.]+$/,'');
+    var token = base.split(/[\s_\-]/)[0].toUpperCase();
     var rowIdx = -1;
     for(var i=1;i<rows.length;i++){
-      var stored = String(rows[i][11]||'').toUpperCase();     // col L = code vidéo
-      var fromId = codeFor_(rows[i][9]);                       // col J = id
+      var stored = String(rows[i][11]||'').toUpperCase();
+      var fromId = codeFor_(rows[i][9]);
       if(token && (token===stored || token===fromId)){ rowIdx = i; break; }
     }
-    if(rowIdx < 0) continue;                                   // code inconnu : on laisse le fichier
+    if(rowIdx < 0) continue;
     var email = rows[rowIdx][3];
     if(!email) continue;
     f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     var d = { prenom:rows[rowIdx][1], nom:rows[rowIdx][2], email:email, formule:rows[rowIdx][5], date:rows[rowIdx][6] };
     sendMail_({ to:email, name:'Marine Paramoteur', subject:'🎥 Votre vidéo de vol est prête — Marine Paramoteur', htmlBody: mailVideo(d, f.getUrl()) });
-    sh.getRange(rowIdx+1, 13).setValue(new Date());            // col M = vidéo envoyée le
+    sh.getRange(rowIdx+1, 13).setValue(new Date());
     f.moveTo(sent);
     n++;
   }
