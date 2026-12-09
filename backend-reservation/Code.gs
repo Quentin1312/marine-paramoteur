@@ -39,6 +39,7 @@ function test_slots(){
 function doPost(e){
   try{
     var p = parseBody(e);
+    if(String(p.type||'')==='contact') return handleContact_(p);
     var sh = sheet_();
     var email=(p.email||'').toString().toLowerCase().trim();
     var tel=(p.tel||'').toString().replace(/\D/g,'');
@@ -56,6 +57,36 @@ function doPost(e){
       subject:'Votre demande de vol — Marine Paramoteur', htmlBody: mailRecu(p) });
     return json_({ok:true});
   }catch(err){ return json_({ok:false, error:String(err)}); }
+}
+
+function handleContact_(p){
+  try{
+    sendMail_({ to:NOTIF_EMAIL, name:'Marine Paramoteur',
+      subject:'✉️ Question site — '+(p.nom||'Visiteur'), htmlBody: mailContact_(p) });
+    return json_({ok:true});
+  }catch(err){ return json_({ok:false, error:String(err)}); }
+}
+
+function mailContact_(p){
+  var nom=esc_(p.nom||'—'), contact=esc_(p.contact||'—'), formule=esc_(p.formule||'—'), msg=esc_(p.message||'').replace(/\n/g,'<br>');
+  var reply = /@/.test(String(p.contact||'')) ? String(p.contact) : '';
+  return ''
+   +'<div style="background:'+DEEP+';padding:24px 0;font-family:Georgia,\'Times New Roman\',serif;">'
+   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+   +'<table role="presentation" width="540" cellpadding="0" cellspacing="0" style="width:540px;max-width:94%;background:'+NAVY+';border-radius:16px;overflow:hidden;border:1px solid '+LINE+';">'
+   +'<tr><td style="background:'+HEAD+';padding:20px 26px;">'
+     +'<img src="'+LOGO_URL+'" width="34" height="34" style="vertical-align:middle;border-radius:50%;"> '
+     +'<span style="color:'+CREAM+';font-size:13px;letter-spacing:.14em;text-transform:uppercase;vertical-align:middle;">Message du site</span></td></tr>'
+   +'<tr><td style="padding:26px 28px;color:'+CREAM+';">'
+     +'<div style="font-size:22px;color:'+BLUE+';font-weight:bold;margin-bottom:16px;">Une question d’un visiteur</div>'
+     +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;color:'+CREAM+';">'
+       +'<tr><td style="padding:6px 0;color:'+MUT+';width:120px;">Nom</td><td style="padding:6px 0;">'+nom+'</td></tr>'
+       +'<tr><td style="padding:6px 0;color:'+MUT+';">Contact</td><td style="padding:6px 0;">'+contact+'</td></tr>'
+       +'<tr><td style="padding:6px 0;color:'+MUT+';">Formule</td><td style="padding:6px 0;">'+formule+'</td></tr>'
+     +'</table>'
+     +'<div style="margin-top:16px;padding:16px 18px;background:'+STUB+';border-left:3px solid '+BLUE+';border-radius:0 10px 10px 0;font-size:15px;line-height:1.55;color:'+CREAM+';">'+msg+'</div>'
+     +(reply?'<div style="margin-top:18px;"><a href="mailto:'+esc_(reply)+'" style="background:'+BLUE+';color:'+DEEP+';text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:999px;">Répondre</a></div>':'')
+   +'</td></tr></table></td></tr></table></div>';
 }
 
 function doGet(e){
