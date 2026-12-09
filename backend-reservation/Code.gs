@@ -1,4 +1,4 @@
-/*** Marine Paramoteur — réservations (v5 : créneaux + blocage réel) ***/
+/*** Marine Paramoteur — réservations (v6 : créneaux + blocage réel + rappel météo J-3) ***/
 var SHEET_ID    = '1ZSSLnRa46FLOp7CpyGaTfS3huhKiren0oaOO5-4lJTo';
 var NOTIF_EMAIL = 'quentincarriere1312@gmail.com';   // TEST — remettre steeve18x.ms@gmail.com en prod
 var WEBAPP_URL  = 'https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
@@ -72,9 +72,10 @@ function doGet(e){
     if(p.callback) return ContentService.createTextOutput(p.callback+'('+js+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return json_(out);
   }
+  if(p.action==='reschedule' && p.id) return HtmlService.createHtmlOutput(pageRetour('reschedule', reschedule_(p.id))).setTitle('Marine Paramoteur');
   if(p.action && p.id) return HtmlService.createHtmlOutput(pageRetour(p.action, setStatut(p.id,p.action))).setTitle('Marine Paramoteur');
   var feuille='?'; try{ feuille=SpreadsheetApp.openById(SHEET_ID).getName(); }catch(x){ feuille='ERREUR '+x; }
-  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v5</b> en ligne. Feuille : '+feuille+'</p>');
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">Marine Paramoteur — back-end <b>v6</b> en ligne. Feuille : '+feuille+'</p>');
 }
 
 /* ===================== CRÉNEAUX ===================== */
@@ -170,11 +171,12 @@ function normHeure_(v){
 function sheet_(){
   var ss=SpreadsheetApp.openById(SHEET_ID);
   var sh=ss.getSheetByName('Reservations')||ss.insertSheet('Reservations');
-  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID','Poids (kg)','Code vidéo','Vidéo envoyée le']);
+  if(sh.getLastRow()===0) sh.appendRow(['Reçu le','Prénom','Nom','Email','Téléphone','Formule','Date souhaitée','Heure','Statut','ID','Poids (kg)','Code vidéo','Vidéo envoyée le','Rappel J-3 le']);
   if(sh.getRange(1,10).getValue()==='') sh.getRange(1,10).setValue('ID');
   if(sh.getRange(1,11).getValue()==='') sh.getRange(1,11).setValue('Poids (kg)');
   if(sh.getRange(1,12).getValue()==='') sh.getRange(1,12).setValue('Code vidéo');
   if(sh.getRange(1,13).getValue()==='') sh.getRange(1,13).setValue('Vidéo envoyée le');
+  if(sh.getRange(1,14).getValue()==='') sh.getRange(1,14).setValue('Rappel J-3 le');
   return sh;
 }
 function parseBody(e){
@@ -317,6 +319,67 @@ function mailNon(d){
   return shell_('Carte d\'embarquement', inner, stubline_('STATUT','\u00c0 REPROGRAMMER','#FFB4A0'));
 }
 
+/* ===================== RAPPEL MÉTÉO J-3 ===================== */
+/** À EXÉCUTER UNE FOIS : installe le rappel J-3 quotidien (vers 9h, heure de Paris). */
+function installReminderTrigger(){
+  var trigs=ScriptApp.getProjectTriggers();
+  for(var i=0;i<trigs.length;i++){ if(trigs[i].getHandlerFunction()==='remindJ3') ScriptApp.deleteTrigger(trigs[i]); }
+  ScriptApp.newTrigger('remindJ3').timeBased().everyDays(1).atHour(9).inTimezone('Europe/Paris').create();
+  Logger.log('Rappel J-3 installé : tous les jours vers 9h.');
+}
+
+/** Pour tester à la main dans l'éditeur (envoie les rappels du jour sans attendre le déclencheur). */
+function test_remindJ3(){ Logger.log(remindJ3() + ' rappel(s) envoyé(s).'); }
+
+/** Chaque jour : prévient Steeve des vols CONFIRMÉS dans 3 jours (« vérifie la météo »). Un seul mail par vol. */
+function remindJ3(){
+  var tz='Europe/Paris';
+  var target=new Date(); target.setDate(target.getDate()+3);
+  var targetStr=Utilities.formatDate(target, tz, 'yyyy-MM-dd');
+  var sh=sheet_(), rows=sh.getDataRange().getValues(), n=0;
+  for(var i=1;i<rows.length;i++){
+    if((rows[i][8]||'').toString()!=='Confirmé') continue;      // uniquement les vols confirmés
+    if(normDate_(rows[i][6])!==targetStr) continue;             // date du vol = aujourd'hui + 3
+    if(String(rows[i][13]||'').trim()!=='') continue;           // déjà rappelé (col N)
+    var id=rows[i][9];
+    var p={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], tel:rows[i][4], formule:rows[i][5], date:rows[i][6], heure:rows[i][7], poids:rows[i][10] };
+    sendMail_({ to:NOTIF_EMAIL, name:'Marine Paramoteur',
+      subject:'🌤️ Vol dans 3 jours — '+(p.prenom||'')+' '+(p.nom||'')+' — vérifie la météo', htmlBody: mailJ3(p, id) });
+    sh.getRange(i+1,14).setValue(new Date());                   // col N = rappel J-3 envoyé le
+    n++;
+  }
+  Logger.log(n+' rappel(s) J-3 envoyé(s) pour le '+targetStr);
+  return n;
+}
+
+/** Depuis le mail J-3 : libère le créneau (statut Refusé) et envoie au client le mail « proposez une autre date ». */
+function reschedule_(id){
+  var sh=sheet_(), rows=sh.getDataRange().getValues();
+  for(var i=1;i<rows.length;i++){
+    if((rows[i][9]||'')===id){
+      var d={ prenom:rows[i][1], nom:rows[i][2], email:rows[i][3], formule:rows[i][5], date:rows[i][6], heure:rows[i][7], poids:rows[i][10] };
+      var cur=(rows[i][8]||'').toString();
+      if(cur==='Refusé') return {found:true, already:true, statut:cur, d:d};
+      sh.getRange(i+1,9).setValue('Refusé');                    // libère le créneau
+      if(d.email) sendMail_({to:d.email, name:'Marine Paramoteur', subject:'Votre vol — proposez une autre date', htmlBody:mailNon(d)});
+      return {found:true, rescheduled:true, d:d};
+    }
+  }
+  return {found:false};
+}
+
+function mailJ3(p, id){
+  var resched=WEBAPP_URL+'?action=reschedule&id='+encodeURIComponent(id);
+  var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Rappel · J-3</div>'
+    +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 12px;font-family:Georgia,serif;">Vol dans 3 jours</div>'
+    +path_()+grid_(p)+pmrBlock_(p)
+    +'<p style="color:#A9C7DE;font-size:14px;line-height:1.6;margin:16px 0 4px;font-family:Arial,sans-serif;">Jette un œil à la météo. <b style="color:'+CREAM+';">Si c\'est bon, rien à faire</b> — '+(p.prenom||'le client')+' est déjà confirmé.</p>'
+    +'<p style="color:#A9C7DE;font-size:14px;line-height:1.6;margin:0 0 14px;font-family:Arial,sans-serif;">Si la météo ne le permet pas, préviens le client pour reprogrammer :</p>'
+    +'<a href="'+resched+'" style="display:inline-block;background:transparent;color:#FFB4A0;font-weight:bold;font-size:15px;text-decoration:none;padding:12px 24px;border-radius:999px;border:1px solid rgba(255,120,90,.6);font-family:Arial,sans-serif;">&#9851;&nbsp; Reprogrammer (météo)</a>'
+    +'<div style="margin-top:14px;color:'+MUT+';font-size:12px;font-family:Arial,sans-serif;">Contact client : '+(p.email||'')+(p.tel?('  ·  '+p.tel):'')+'</div>';
+  return shell_('Météo · J-3', inner, stubline_('DÉPART', (p.prenom||'').toUpperCase()+' / MP', BLUE));
+}
+
 /* ===================== LIVRAISON VIDÉO ===================== */
 function getOrCreateFolder_(name){
   var it = DriveApp.getFoldersByName(name);
@@ -375,8 +438,8 @@ function mailVideo(d, link){
 }
 
 function pageRetour(action, r){
-  var ok=action==='accept', c=ok?BLUE:'#FF8A6A';
-  var titre = !r.found ? 'Réservation introuvable' : r.already ? ('Déjà traité ('+r.statut+')') : ok ? 'Réservation confirmée' : 'Réservation refusée';
+  var resc=action==='reschedule', ok=action==='accept', c=ok?BLUE:(resc?'#FFB45A':'#FF8A6A');
+  var titre = !r.found ? 'Réservation introuvable' : r.already ? ('Déjà traité ('+r.statut+')') : ok ? 'Réservation confirmée' : resc ? 'Reprogrammation envoyée' : 'Réservation refusée';
   var sous = !r.found ? 'Ce lien n\'est plus valide.' : r.already ? 'Cette demande a déjà été traitée.' : ok ? ('Le client '+(r.d.prenom||'')+' a reçu le mail de confirmation.') : ('Le client '+(r.d.prenom||'')+' a reçu le mail pour reprogrammer.');
   return '<div style="font-family:Arial;background:'+DEEP+';min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;">'
    +'<div style="background:'+NAVY+';border:1px solid rgba(93,184,236,.3);border-radius:18px;padding:40px;max-width:420px;text-align:center;">'
