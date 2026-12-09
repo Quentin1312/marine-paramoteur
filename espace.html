@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace Steeve — Marine Paramoteur</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --navy:#0B1F3A; --deep:#050D1A; --head:#11284A; --blue:#5DB8EC; --cream:#F0E9DB; --mut:#8CA7C2; --line:rgba(93,184,236,.22); --ok:#1E9E62; --mid:#C98A1E; --no:#C2412E; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--deep); color:var(--cream); font-family:'Public Sans',system-ui,sans-serif; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .wrap{ max-width:640px; margin:0 auto; padding:26px 16px 70px; }
+  .brand{ display:flex; align-items:center; gap:12px; margin-bottom:4px; }
+  .brand img{ width:46px; height:46px; border-radius:50%; display:block; }
+  .brand .n{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:17px; letter-spacing:.06em; text-transform:uppercase; }
+  .brand .s{ color:var(--blue); font-size:11px; letter-spacing:.2em; text-transform:uppercase; }
+  h2{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:21px; letter-spacing:.02em; text-transform:uppercase; margin:26px 0 2px; }
+  .lead{ color:var(--mut); font-size:12.5px; margin:0 0 14px; }
+  .card{ background:var(--head); border:1px solid var(--line); border-radius:15px; padding:14px 16px; margin-bottom:11px; }
+  .day{ display:flex; align-items:center; gap:11px; }
+  .ic{ flex:none; display:inline-flex; color:#146092; }
+  .dname{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:18px; letter-spacing:.02em; }
+  .meta{ margin-left:auto; color:var(--mut); font-size:11.5px; text-align:right; }
+  .pill{ display:inline-block; font-weight:700; font-size:12px; padding:3px 10px; border-radius:999px; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:11px; }
+  select,input[type=text],input[type=time],input[type=password]{ padding:9px 11px; border-radius:9px; border:1px solid var(--line); background:var(--navy); color:var(--cream); font-size:14px; font-family:inherit; }
+  input::placeholder{ color:#6b8197; }
+  .note{ flex:1 1 180px; min-width:150px; }
+  .hint{ color:var(--mut); font-size:11px; margin-top:7px; }
+  button{ background:var(--blue); color:var(--deep); font-weight:700; font-size:14px; border:0; padding:10px 18px; border-radius:999px; cursor:pointer; font-family:inherit; }
+  button:active{ transform:translateY(1px); }
+  .fl{ padding:13px 0; border-bottom:1px solid var(--line); }
+  .fl:last-child{ border-bottom:0; }
+  .flhead{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .flwho b{ font-size:15px; }
+  .flsub{ color:var(--mut); font-size:12px; }
+  .st{ font-weight:700; white-space:nowrap; font-size:13px; }
+  label.f{ color:var(--mut); font-size:12px; display:inline-flex; align-items:center; gap:6px; }
+  .empty{ color:var(--mut); font-size:14px; padding:4px 0; }
+  .login{ min-height:82vh; display:flex; align-items:center; justify-content:center; }
+  .loginbox{ background:var(--navy); border:1px solid var(--line); border-radius:18px; padding:34px; max-width:360px; width:100%; text-align:center; }
+  .loginbox img{ width:60px; height:60px; border-radius:50%; }
+  .loginbox h1{ font-family:'Big Shoulders Display',sans-serif; font-size:24px; margin:14px 0 4px; text-transform:uppercase; letter-spacing:.03em; }
+  .loginbox input{ width:100%; margin-top:6px; text-align:center; }
+  .loginbox button{ width:100%; margin-top:12px; padding:13px; font-size:15px; }
+  .err{ color:#FF8A6A; font-size:13px; margin:10px 0 0; min-height:16px; }
+  .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(20px); background:var(--blue); color:var(--deep); font-weight:700; font-size:14px; padding:11px 20px; border-radius:999px; opacity:0; transition:.25s; pointer-events:none; z-index:9; }
+  .toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .foot{ margin-top:34px; color:#4E6A86; font-size:11px; text-align:center; }
+  .hidden{ display:none; }
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+  <form class="loginbox" id="loginForm">
+    <img src="favicon-logo.png" alt="Marine Paramoteur">
+    <h1>Espace Steeve</h1>
+    <p class="lead">Entre ton code d'accès.</p>
+    <input id="code" type="password" placeholder="Code" autocomplete="current-password" inputmode="numeric">
+    <button type="submit" id="loginBtn">Entrer</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div id="app" class="wrap hidden">
+  <div class="brand">
+    <img src="favicon-logo.png" alt="">
+    <div><div class="n">Espace Steeve</div><div class="s">Marine Paramoteur</div></div>
+  </div>
+
+  <h2 id="wxTitle">Météo des prochains jours</h2>
+  <p class="lead">Remplie toute seule. Change un jour si besoin ; « Auto » laisse la météo décider. Ton choix s'affiche sur le site.</p>
+  <div id="wx"></div>
+
+  <h2>Vols des 7 prochains jours</h2>
+  <div id="flights"></div>
+
+  <div class="foot">Marine Paramoteur · Espace privé</div>
+</div>
+
+<div class="toast" id="toast">Enregistré</div>
+
+<script>
+var API='https://script.google.com/macros/s/AKfycbwu64Y6PnFZlWKYkNln5snhgtaqL9gmzFYPstrVn0nVQfqIbSVN7zTtLgSPPMZLfi_c/exec';
+var CODE='';
+var COL={ok:'#1E9E62',mid:'#C98A1E',no:'#C2412E'};
+var LAB={ok:'Favorable',mid:'Conditions limites',no:'Déconseillé'};
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];}); }
+
+function sun(){return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"></path></svg>';}
+function partly(){return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"></circle><path d="M8 2v1.4M2.6 8H4M4 4l1 1M12 4l-1 1"></path><path d="M9 18h8a3.4 3.4 0 0 0 .4-6.96A5 5 0 0 0 8 11 3 3 0 0 0 9 18Z" fill="#fff"></path></svg>';}
+function cloud(){return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 9.5 3.5 3.5 0 0 0 7 18Z"></path></svg>';}
+function rain(){return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 6.5 3.5 3.5 0 0 0 7 15Z"></path><path d="M8 18.5l-1 2M12 18.5l-1 2M16 18.5l-1 2"></path></svg>';}
+function icon(code){ code=(code==null)?3:code; if(code<=0)return sun(); if(code<=2)return partly(); if(code<=48)return cloud(); return rain(); }
+
+function jsonp(params){
+  return new Promise(function(resolve,reject){
+    var cb='mpE'+Math.floor(Math.random()*1e9);
+    var s=document.createElement('script');
+    var done=false;
+    window[cb]=function(data){ done=true; resolve(data); cleanup(); };
+    s.onerror=function(){ if(!done) reject(new Error('reseau')); cleanup(); };
+    function cleanup(){ try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if(s.parentNode) s.parentNode.removeChild(s); }
+    var q=['action=espace','callback='+cb];
+    for(var k in params){ if(params[k]!=null) q.push(encodeURIComponent(k)+'='+encodeURIComponent(params[k])); }
+    s.src=API+'?'+q.join('&');
+    document.body.appendChild(s);
+    setTimeout(function(){ if(!done){ reject(new Error('timeout')); cleanup(); } }, 20000);
+  });
+}
+
+function toast(msg){
+  var t=document.getElementById('toast'); t.textContent=msg||'Enregistré';
+  t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 1600);
+}
+
+function render(data){
+  document.getElementById('wxTitle').textContent='Météo des '+(data.metaDays||3)+' prochains jours';
+  var days=data.days||[], wx='';
+  for(var i=0;i<days.length;i++){
+    var d=days[i], c=COL[d.state]||COL.mid;
+    var cur=(d.source==='steeve')?d.state:'auto';
+    var mto=(d.gust!=null)?('Vent '+d.wind+' · rafales '+d.gust+' km/h'+(d.precip?(' · pluie '+d.precip+' mm'):'')):'Météo indisponible';
+    wx+='<div class="card">'
+      +'<div class="day"><span class="ic">'+icon(d.code)+'</span>'
+      +'<span class="dname">'+esc(d.day)+'</span>'
+      +'<span class="meta">'+esc(mto)+'<br>auto : '+esc(LAB[d._auto]||'')+'</span></div>'
+      +'<div class="row">'
+      +'<select data-date="'+esc(d.date)+'" class="verdict">'
+      +'<option value="auto"'+(cur==='auto'?' selected':'')+'>Auto (météo décide)</option>'
+      +'<option value="ok"'+(cur==='ok'?' selected':'')+'>Favorable</option>'
+      +'<option value="mid"'+(cur==='mid'?' selected':'')+'>Conditions limites</option>'
+      +'<option value="no"'+(cur==='no'?' selected':'')+'>Déconseillé</option>'
+      +'</select>'
+      +'<input type="text" class="note" maxlength="90" placeholder="Note (ex. vent fort le matin)" value="'+esc(d.note)+'">'
+      +'<button type="button" class="saveWx" data-date="'+esc(d.date)+'">Enregistrer</button>'
+      +'<span class="pill" style="background:'+c+';color:#07152A;">'+esc(LAB[d.state]||'')+'</span>'
+      +'</div>'
+      +'<div class="hint">La note s’affiche sur le site. « Auto » efface ta note.</div>'
+      +'</div>';
+  }
+  document.getElementById('wx').innerHTML=wx;
+
+  var fls=data.flights||[], fl='';
+  if(!fls.length){ fl='<div class="empty">Aucun vol prévu dans les 7 prochains jours.</div>'; }
+  for(var k=0;k<fls.length;k++){
+    var it=fls[k], sc=it.statut==='Confirmé'?'#39C07E':it.statut==='Refusé'?'#FF8A6A':'#5DB8EC';
+    fl+='<div class="fl">'
+      +'<div class="flhead"><div class="flwho"><b>'+esc(it.dateFr)+'</b>'+(it.hm?(' · '+esc(it.hm)):'')+' — '+esc(it.who)
+      +'<div class="flsub">'+esc(it.formule)+(it.tel?(' · '+esc(it.tel)):'')+'</div></div>'
+      +'<div class="st" style="color:'+sc+';">'+esc(it.statut)+'</div></div>'
+      +'<div class="row">'
+      +'<label class="f">Heure <input type="time" class="fh" value="'+esc(it.hm)+'"></label>'
+      +'<label class="f">Tél <input type="text" class="ft" style="width:130px;" value="'+esc(it.tel)+'"></label>'
+      +'<button type="button" class="saveFl" data-id="'+esc(it.id)+'">Enregistrer</button>'
+      +'</div></div>';
+  }
+  document.getElementById('flights').innerHTML=fl;
+
+  document.querySelectorAll('.saveWx').forEach(function(b){
+    b.addEventListener('click', function(){
+      var card=b.closest('.card');
+      var verdict=card.querySelector('.verdict').value;
+      var note=card.querySelector('.note').value;
+      save({code:CODE, setdate:b.getAttribute('data-date'), verdict:verdict, note:note}, b);
+    });
+  });
+  document.querySelectorAll('.saveFl').forEach(function(b){
+    b.addEventListener('click', function(){
+      var fl=b.closest('.fl');
+      var heure=fl.querySelector('.fh').value;
+      var tel=fl.querySelector('.ft').value;
+      save({code:CODE, editid:b.getAttribute('data-id'), heure:heure, tel:tel}, b);
+    });
+  });
+}
+
+function save(params, btn){
+  var old=btn.textContent; btn.textContent='…'; btn.disabled=true;
+  jsonp(params).then(function(r){
+    btn.disabled=false; btn.textContent=old;
+    if(r&&r.auth){ render(r); toast('Enregistré'); }
+    else { toast('Session expirée'); showLogin(); }
+  }).catch(function(){ btn.disabled=false; btn.textContent=old; toast('Erreur réseau'); });
+}
+
+function showApp(data){
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  render(data);
+}
+function showLogin(){
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+}
+
+document.getElementById('loginForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var btn=document.getElementById('loginBtn'), err=document.getElementById('loginErr');
+  var code=document.getElementById('code').value.trim();
+  if(!code) return;
+  err.textContent=''; btn.textContent='…'; btn.disabled=true;
+  jsonp({code:code}).then(function(r){
+    btn.disabled=false; btn.textContent='Entrer';
+    if(r&&r.auth){ CODE=code; try{ sessionStorage.setItem('mpCode',code); }catch(e){} showApp(r); }
+    else { err.textContent='Code incorrect.'; }
+  }).catch(function(){ btn.disabled=false; btn.textContent='Entrer'; err.textContent='Erreur réseau, réessaie.'; });
+});
+
+(function(){
+  var saved=''; try{ saved=sessionStorage.getItem('mpCode')||''; }catch(e){}
+  if(saved){
+    jsonp({code:saved}).then(function(r){ if(r&&r.auth){ CODE=saved; showApp(r); } }).catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>

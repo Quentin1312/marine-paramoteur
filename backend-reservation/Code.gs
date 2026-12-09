@@ -72,6 +72,12 @@ function doGet(e){
     if(p.callback) return ContentService.createTextOutput(p.callback+'('+wjs+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
     return json_(wout);
   }
+  if(p.action==='espace'){
+    var eout=espaceApi_(p);
+    var ejs=JSON.stringify(eout);
+    if(p.callback) return ContentService.createTextOutput(p.callback+'('+ejs+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+    return json_(eout);
+  }
   if(p.espace!==undefined){
     if(String(p.espace)!==ESPACE_CODE) return HtmlService.createHtmlOutput(espaceLogin_(String(p.espace)!=='')).setTitle('Espace Steeve');
     if(p.setdate) setWeather_(p.setdate, p.verdict, p.note);
@@ -393,6 +399,24 @@ function weatherData_(){
   return days;
 }
 
+function espaceApi_(p){
+  if(String(p.code||'')!==ESPACE_CODE) return {ok:true, auth:false};
+  if(p.setdate) setWeather_(p.setdate, p.verdict, p.note);
+  if(p.editid) editFlight_(p.editid, p.heure, p.tel);
+  return {ok:true, auth:true, metaDays:METEO_DAYS, days:weatherData_(), flights:flightsList_()};
+}
+function flightsList_(){
+  var sh=sheet_(), rows=sh.getDataRange().getValues();
+  var tz='Europe/Paris', today=Utilities.formatDate(new Date(),tz,'yyyy-MM-dd');
+  var lim=new Date(); lim.setDate(lim.getDate()+7); var limS=Utilities.formatDate(lim,tz,'yyyy-MM-dd');
+  var items=[];
+  for(var r=1;r<rows.length;r++){
+    var ds=normDate_(rows[r][6]); if(!ds||ds<today||ds>limS) continue;
+    items.push({ds:ds, dateFr:frDate_(ds), hm:(normHeure_(rows[r][7])!=null?hhmm_(normHeure_(rows[r][7])):''), who:((rows[r][1]||'')+' '+(rows[r][2]||'')).trim(), formule:rows[r][5], statut:(rows[r][8]||''), tel:rows[r][4], id:(rows[r][9]||'')});
+  }
+  items.sort(function(a,b){ return (a.ds+(a.hm||'')).localeCompare(b.ds+(b.hm||'')); });
+  return items;
+}
 function wbtn_(ds,val,lab,active,color){
   var href=WEBAPP_URL+'?espace='+encodeURIComponent(ESPACE_CODE)+'&setdate='+ds+'&verdict='+val;
   var bg=active?color:'transparent', fg=active?'#07152A':CREAM, bd=active?color:LINE;
