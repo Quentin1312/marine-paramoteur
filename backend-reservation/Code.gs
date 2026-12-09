@@ -404,8 +404,8 @@ function calBtn_(d){
 }
 
 function shell_(eb, inner, stub){
-  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="background:'+NAVY+';"><tr><td align="center" style="padding:18px 8px;">'
-   +'<table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:600px;max-width:100%;background:'+NAVY+';border-radius:18px;overflow:hidden;border:1px solid '+LINE+';">'
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="background:'+NAVY+';margin:0;"><tr><td align="center" style="padding:0;">'
+   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="'+NAVY+'" style="width:100%;max-width:720px;background:'+NAVY+';">'
    +'<tr><td bgcolor="'+HEAD+'" style="background:'+HEAD+';padding:18px 24px;">'
      +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
        +'<td width="46" valign="middle"><img src="'+LOGO_URL+'" width="46" height="46" alt="" style="display:block;border-radius:50%;"></td>'
@@ -424,8 +424,8 @@ function mailSteeve(p, deja, id){
   var accept=WEBAPP_URL+'?action=accept&id='+encodeURIComponent(id);
   var refuse=WEBAPP_URL+'?action=refuse&id='+encodeURIComponent(id);
   var badge = deja>0
-    ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#2A2410" style="background:#2A2410;border:1px solid rgba(255,190,70,.5);border-radius:12px;padding:11px 15px;color:#FFD88A;font-size:13px;font-family:Arial,sans-serif;">&#9873; Client fidèle — déjà <b>'+deja+'</b> vol(s) réservé(s).</td></tr></table>'
-    : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 4px;"><tr><td bgcolor="#0E2238" style="background:#0E2238;border:1px solid '+LINE+';border-radius:12px;padding:11px 15px;color:'+BLUE+';font-size:13px;font-family:Arial,sans-serif;">Nouveau passager.</td></tr></table>';
+    ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 6px;"><tr><td width="4" bgcolor="#E6A94B" style="background:#E6A94B;font-size:0;line-height:0;">&nbsp;</td><td style="padding:9px 14px;color:#F0C98A;font-size:13px;font-family:Arial,sans-serif;">&#9873;&nbsp; Client fidèle — déjà <b>'+deja+'</b> vol(s) réservé(s).</td></tr></table>'
+    : '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:2px 0 6px;"><tr><td width="4" bgcolor="'+BLUE+'" style="background:'+BLUE+';font-size:0;line-height:0;">&nbsp;</td><td style="padding:9px 14px;color:'+BLUE+';font-size:13px;font-family:Arial,sans-serif;">Nouveau passager.</td></tr></table>';
   var inner='<div style="color:'+MUT+';font-size:10px;letter-spacing:3px;text-transform:uppercase;font-family:Arial,sans-serif;">Demande de réservation</div>'
     +'<div style="color:'+CREAM+';font-size:24px;font-weight:bold;margin:7px 0 13px;font-family:Georgia,serif;">Un vol à valider</div>'
     +badge+path_()+grid_(p)+pmrBlock_(p)
