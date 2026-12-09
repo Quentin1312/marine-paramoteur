@@ -39,6 +39,7 @@ function test_slots(){
 function doPost(e){
   try{
     var p = parseBody(e);
+    if(String(p.type||'')==='notify') return handleNotify_(p);
     if(String(p.type||'')==='contact') return handleContact_(p);
     var sh = sheet_();
     var email=(p.email||'').toString().toLowerCase().trim();
@@ -57,6 +58,75 @@ function doPost(e){
       subject:'Votre demande de vol — Marine Paramoteur', htmlBody: mailRecu(p) });
     return json_({ok:true});
   }catch(err){ return json_({ok:false, error:String(err)}); }
+}
+
+function ouvertureSheet_(){
+  var ss=SpreadsheetApp.openById(SHEET_ID);
+  var sh=ss.getSheetByName('Ouverture')||ss.insertSheet('Ouverture');
+  if(sh.getLastRow()===0) sh.appendRow(['Inscrit le','Email','Prévenu le']);
+  return sh;
+}
+
+function handleNotify_(p){
+  try{
+    var email=String(p.email||'').toLowerCase().trim();
+    if(!/.+@.+\..+/.test(email)) return json_({ok:false, error:'email'});
+    var sh=ouvertureSheet_();
+    var rows=sh.getDataRange().getValues(), deja=false;
+    for(var i=1;i<rows.length;i++){ if(String(rows[i][1]||'').toLowerCase().trim()===email){ deja=true; break; } }
+    if(!deja) sh.appendRow([new Date(), email, '']);
+    try{ sendMail_({ to:email, name:'Marine Paramoteur',
+      subject:'Vous serez prévenu(e) — Marine Paramoteur', htmlBody: mailNotifyConfirm_() }); }catch(x){}
+    return json_({ok:true});
+  }catch(err){ return json_({ok:false, error:String(err)}); }
+}
+
+function mailNotifyConfirm_(){
+  return ''
+   +'<div style="background:'+DEEP+';padding:24px 0;font-family:Georgia,\'Times New Roman\',serif;">'
+   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+   +'<table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:94%;background:'+NAVY+';border-radius:16px;overflow:hidden;border:1px solid '+LINE+';">'
+   +'<tr><td style="background:'+HEAD+';padding:22px 26px;" align="center">'
+     +'<img src="'+LOGO_URL+'" width="44" height="44" style="border-radius:50%;display:block;margin:0 auto 8px;">'
+     +'<div style="color:'+CREAM+';font-size:13px;letter-spacing:.16em;text-transform:uppercase;">Marine Paramoteur</div></td></tr>'
+   +'<tr><td style="padding:28px;color:'+CREAM+';text-align:center;">'
+     +'<div style="font-size:24px;color:'+BLUE+';font-weight:bold;margin-bottom:12px;">C’est noté !</div>'
+     +'<p style="font-size:15px;line-height:1.6;color:'+CREAM+';margin:0;">Vous êtes sur la liste. Dès l’ouverture des vols au-dessus du Cantal, vous recevrez un e-mail pour réserver votre baptême en paramoteur, au départ de l’aérodrome d’Aurillac.</p>'
+     +'<p style="font-size:13px;color:'+MUT+';margin:18px 0 0;">À très vite dans le ciel. ✈️</p>'
+   +'</td></tr></table></td></tr></table></div>';
+}
+
+function notifierOuverture(siteUrl){
+  var url = siteUrl || 'https://quentin1312.github.io/marine-paramoteur/';
+  var sh=ouvertureSheet_();
+  var rng=sh.getDataRange(), vals=rng.getValues(), n=0;
+  for(var i=1;i<vals.length;i++){
+    var email=String(vals[i][1]||'').toLowerCase().trim();
+    if(!email || vals[i][2]) continue;
+    try{
+      sendMail_({ to:email, name:'Marine Paramoteur',
+        subject:'🪂 C’est ouvert — réservez votre vol', htmlBody: mailOuverture_(url) });
+      sh.getRange(i+1,3).setValue(new Date()); n++;
+    }catch(x){}
+    Utilities.sleep(400);
+  }
+  Logger.log('Ouverture : '+n+' mails envoyés');
+  return n;
+}
+
+function mailOuverture_(url){
+  return ''
+   +'<div style="background:'+DEEP+';padding:24px 0;font-family:Georgia,\'Times New Roman\',serif;">'
+   +'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
+   +'<table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:520px;max-width:94%;background:'+NAVY+';border-radius:16px;overflow:hidden;border:1px solid '+LINE+';">'
+   +'<tr><td style="background:'+HEAD+';padding:22px 26px;" align="center">'
+     +'<img src="'+LOGO_URL+'" width="44" height="44" style="border-radius:50%;display:block;margin:0 auto 8px;">'
+     +'<div style="color:'+CREAM+';font-size:13px;letter-spacing:.16em;text-transform:uppercase;">Marine Paramoteur</div></td></tr>'
+   +'<tr><td style="padding:28px;color:'+CREAM+';text-align:center;">'
+     +'<div style="font-size:26px;color:'+BLUE+';font-weight:bold;margin-bottom:12px;">Les vols sont ouverts !</div>'
+     +'<p style="font-size:15px;line-height:1.6;color:'+CREAM+';margin:0 0 22px;">Le moment est venu de décoller. Réservez dès maintenant votre vol découverte en paramoteur au-dessus du Cantal, au départ de l’aérodrome d’Aurillac.</p>'
+     +'<a href="'+esc_(url)+'" style="background:'+BLUE+';color:'+DEEP+';text-decoration:none;font-weight:bold;font-size:16px;padding:14px 30px;border-radius:999px;">Réserver mon vol</a>'
+   +'</td></tr></table></td></tr></table></div>';
 }
 
 function handleContact_(p){
