@@ -87,6 +87,7 @@ function doGet(e){
   if(p.espace!==undefined){
     if(String(p.espace)!==ESPACE_CODE) return HtmlService.createHtmlOutput(espaceLogin_(String(p.espace)!=='')).setTitle('Espace Steeve');
     if(p.setdate) setWeather_(p.setdate, p.verdict, p.note);
+    if(p.editid) editFlight_(p.editid, p.heure, p.tel);
     return HtmlService.createHtmlOutput(espacePage_()).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT).setTitle('Espace Steeve — Marine Paramoteur');
   }
   if(p.action==='reschedule' && p.id) return HtmlService.createHtmlOutput(pageRetour('reschedule', reschedule_(p.id))).setTitle('Marine Paramoteur');
@@ -358,6 +359,17 @@ function setWeather_(date, verdict, note){
   if(found>0) sh.getRange(found+1,1,1,4).setValues([row]);
   else sh.appendRow(row);
 }
+function editFlight_(id, heure, tel){
+  if(!id) return;
+  var sh=sheet_(), rows=sh.getDataRange().getValues();
+  for(var i=1;i<rows.length;i++){
+    if((rows[i][9]||'')===id){
+      if(heure!=null && heure!==''){ var hm=normHeure_(heure); sh.getRange(i+1,8).setValue(hm!=null?hhmm_(hm):heure); }
+      if(tel!=null && tel!=='') sh.getRange(i+1,5).setValue(tel);
+      return;
+    }
+  }
+}
 function fetchForecast_(){
   var cache=CacheService.getScriptCache(), key='openmeteo_v1', c=cache.get(key);
   if(c) return JSON.parse(c);
@@ -436,16 +448,24 @@ function espacePage_(){
   var items=[];
   for(var r=1;r<rows.length;r++){
     var ds=normDate_(rows[r][6]); if(!ds||ds<today||ds>limS) continue;
-    items.push({ds:ds, heure:(rows[r][7]||''), who:((rows[r][1]||'')+' '+(rows[r][2]||'')).trim(), formule:rows[r][5], statut:(rows[r][8]||''), tel:rows[r][4]});
+    items.push({ds:ds, hm:(normHeure_(rows[r][7])!=null?hhmm_(normHeure_(rows[r][7])):''), who:((rows[r][1]||'')+' '+(rows[r][2]||'')).trim(), formule:rows[r][5], statut:(rows[r][8]||''), tel:rows[r][4], id:(rows[r][9]||'')});
   }
-  items.sort(function(a,b){ return (a.ds+(a.heure||'')).localeCompare(b.ds+(b.heure||'')); });
+  items.sort(function(a,b){ return (a.ds+(a.hm||'')).localeCompare(b.ds+(b.hm||'')); });
   var fl=items.length?'':'<div style="color:'+MUT+';font-size:14px;">Aucun vol prévu dans les 7 prochains jours.</div>';
   for(var k=0;k<items.length;k++){
     var it=items[k], col=it.statut==='Confirmé'?'#39C07E':it.statut==='Refusé'?'#FF8A6A':BLUE;
-    fl+='<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid '+LINE+';font-size:14px;">'
-      +'<div style="color:'+CREAM+';"><b>'+frDate_(it.ds)+'</b>'+(it.heure?(' · '+it.heure):'')+' — '+it.who
-      +'<div style="color:'+MUT+';font-size:12px;">'+it.formule+(it.tel?(' · '+it.tel):'')+'</div></div>'
-      +'<div style="color:'+col+';font-weight:bold;white-space:nowrap;">'+it.statut+'</div></div>';
+    fl+='<div style="padding:12px 0;border-bottom:1px solid '+LINE+';">'
+      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;">'
+      +'<div style="color:'+CREAM+';"><b>'+frDate_(it.ds)+'</b>'+(it.hm?(' · '+it.hm):'')+' — '+esc_(it.who)
+      +'<div style="color:'+MUT+';font-size:12px;">'+esc_(it.formule)+(it.tel?(' · '+esc_(it.tel)):'')+'</div></div>'
+      +'<div style="color:'+col+';font-weight:bold;white-space:nowrap;">'+it.statut+'</div></div>'
+      +'<form action="'+WEBAPP_URL+'" method="get" target="_top" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:8px;">'
+      +'<input type="hidden" name="espace" value="'+esc_(ESPACE_CODE)+'">'
+      +'<input type="hidden" name="editid" value="'+esc_(it.id)+'">'
+      +'<label style="color:'+MUT+';font-size:12px;">Heure <input type="time" name="heure" value="'+esc_(it.hm)+'" style="padding:7px 8px;border-radius:8px;border:1px solid '+LINE+';background:'+NAVY+';color:'+CREAM+';font-size:13px;"></label>'
+      +'<label style="color:'+MUT+';font-size:12px;">Tél <input type="text" name="tel" value="'+esc_(it.tel)+'" style="width:130px;padding:7px 8px;border-radius:8px;border:1px solid '+LINE+';background:'+NAVY+';color:'+CREAM+';font-size:13px;"></label>'
+      +'<button type="submit" style="background:'+BLUE+';color:'+DEEP+';font-weight:bold;font-size:13px;border:0;padding:8px 14px;border-radius:999px;cursor:pointer;">Enregistrer</button>'
+      +'</form></div>';
   }
   return espaceShell_(wx, fl);
 }
