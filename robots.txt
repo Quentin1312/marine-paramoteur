@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://quentin1312.github.io/marine-paramoteur/sitemap.xml
+Sitemap: https://marineparamoteur.fr/sitemap.xml
