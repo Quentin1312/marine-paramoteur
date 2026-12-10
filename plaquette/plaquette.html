@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Marine Paramoteur — Plaquette</title>
+<link rel="stylesheet" href="fonts/local-fonts.css">
+<style>
+  :root{
+    --navy:#0B1F3A; --deep:#050D1A; --head:#11284A; --blue:#5DB8EC; --blued:#2E86C4;
+    --cream:#F0E9DB; --mut:#8CA7C2; --body:#C3D2DE; --line:rgba(93,184,236,.22);
+    --card:#122C4E; --stub:#09182E;
+    --ok:#1E9E62; --okt:#3ECb8C; --mid:#C98A1E; --midt:#E6AE55; --no:#C2412E; --not:#EE7E66;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  @page{ size:A4 landscape; margin:0; }
+  html,body{ background:var(--deep); }
+  body{ font-family:'Public Sans',system-ui,Arial,sans-serif; color:var(--body); }
+  .disp{ font-family:'Big Shoulders Display','Public Sans',sans-serif; }
+
+  .slide{
+    position:relative; width:297mm; height:210mm; overflow:hidden;
+    background:linear-gradient(158deg,#113059 0%,var(--navy) 46%,var(--deep) 100%);
+    page-break-after:always;
+  }
+  .slide:last-child{ page-break-after:auto; }
+
+  /* boarding-pass frame + watermark */
+  .frame{ position:absolute; inset:7mm; border:1px solid var(--line); border-radius:16px; pointer-events:none; }
+  .wm{ position:absolute; right:-40px; bottom:-30px; width:360px; opacity:.05; }
+
+  .brand{ position:absolute; top:14mm; left:17mm; right:17mm; display:flex; align-items:center; justify-content:space-between; }
+  .brand .l{ display:flex; align-items:center; gap:12px; }
+  .brand .l img{ width:38px; height:38px; border-radius:50%; }
+  .brand .l .nm{ font-size:14px; letter-spacing:4px; color:var(--cream); font-weight:700; }
+  .brand .freq{ text-align:right; }
+  .brand .freq .k{ font-size:8.5px; letter-spacing:2.5px; color:var(--mut); }
+  .brand .freq .v{ font-size:15px; font-weight:700; color:var(--blue); font-family:Georgia,serif; margin-top:2px; }
+
+  .foot{ position:absolute; bottom:13mm; left:17mm; right:17mm; display:flex; justify-content:space-between; align-items:center; }
+  .foot .c{ font-size:9.5px; color:var(--mut); letter-spacing:.4px; }
+  .barcode{ width:120px; height:22px; background:
+    repeating-linear-gradient(90deg, var(--cream) 0 2px, transparent 2px 4px, var(--cream) 4px 5px, transparent 5px 9px, var(--cream) 9px 12px, transparent 12px 14px);
+    opacity:.85; }
+
+  .eyebrow{ font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--blue); font-weight:600; }
+  .rule{ width:48px; height:3px; background:var(--blue); border-radius:2px; margin:14px 0; }
+
+  .row{ position:absolute; top:35mm; bottom:26mm; left:17mm; right:17mm; display:flex; gap:15mm; align-items:center; }
+  .txt{ flex:0 0 42%; position:relative; z-index:2; }
+  .txt h2{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; color:var(--cream); font-size:42px; line-height:1.0; letter-spacing:.6px; text-transform:uppercase; }
+  .txt .lead{ font-size:15.5px; line-height:1.6; color:var(--body); margin-top:15px; max-width:95%; }
+  .ticks{ margin-top:21px; display:flex; flex-direction:column; gap:14px; }
+  .tick{ display:flex; gap:12px; align-items:flex-start; }
+  .tick .ck{ width:22px; height:22px; flex:none; border-radius:50%; background:rgba(93,184,236,.14); display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .tick p{ font-size:14px; line-height:1.5; color:var(--body); }
+  .tick p b{ color:var(--cream); font-weight:700; }
+  .vis{ flex:1; display:flex; justify-content:center; align-items:center; position:relative; z-index:2; }
+
+  /* product card (real UI look) */
+  .shot{ width:100%; max-width:120mm; background:var(--card); border:1px solid rgba(93,184,236,.3); border-radius:18px; box-shadow:0 30px 70px -30px rgba(0,0,0,.7), 0 0 0 6px rgba(93,184,236,.04); color:var(--cream); overflow:hidden; }
+  .shot .sh{ background:var(--head); padding:14px 18px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--line); }
+  .shot .sh img{ width:30px; height:30px; border-radius:50%; }
+  .shot .sh .nm{ font-size:12px; letter-spacing:2px; color:var(--cream); font-weight:700; }
+  .shot .sh .sub{ font-size:8.5px; letter-spacing:2px; color:var(--blue); text-transform:uppercase; margin-top:2px; }
+  .shot .bd{ padding:20px 22px; }
+  .shot .eb{ font-size:9px; letter-spacing:2.5px; text-transform:uppercase; color:var(--blue); font-weight:600; }
+  .shot .tt{ font-family:'Big Shoulders Display',sans-serif; font-size:27px; font-weight:700; color:var(--cream); letter-spacing:.5px; margin:6px 0 2px; text-transform:uppercase; }
+
+  .bgrid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; margin:16px 0 4px; }
+  .bgrid .k{ font-size:8.5px; letter-spacing:2px; color:var(--mut); text-transform:uppercase; }
+  .bgrid .v{ font-size:15px; color:var(--cream); margin-top:3px; }
+  .bgrid .v.b{ color:var(--blue); }
+  .perf{ border-top:2px dashed var(--line); margin:12px 0; }
+  .btns{ display:flex; gap:10px; margin-top:14px; }
+  .btns .a{ background:var(--blue); color:#06131F; font-weight:700; font-size:13px; padding:11px 20px; border-radius:999px; }
+  .btns .r{ color:#FFB4A0; font-weight:700; font-size:13px; padding:10px 18px; border-radius:999px; border:1px solid rgba(255,120,90,.55); }
+
+  .board{ border-top:1px solid var(--line); }
+  .board .bh,.board .br{ display:grid; grid-template-columns:1.2fr .7fr 1.5fr 1.25fr .95fr; align-items:center; }
+  .board .bh div{ font-size:8px; letter-spacing:1.5px; color:var(--mut); text-transform:uppercase; padding:11px 12px; }
+  .board .br{ border-top:1px solid rgba(93,184,236,.12); }
+  .board .br div{ font-size:11px; color:#DCE7F0; padding:10px 12px; }
+  .board .br .cli{ color:var(--cream); font-weight:600; }
+  .board .br.alt{ background:rgba(93,184,236,.05); }
+  .pill{ display:inline-block; font-size:8.5px; font-weight:700; padding:3px 9px; border-radius:999px; }
+  .pill.ok{ color:#8CE3B6; background:rgba(30,158,98,.18); }
+  .pill.wait{ color:#F2CE8E; background:rgba(201,138,30,.18); }
+
+  .wx{ display:flex; flex-direction:column; gap:9px; }
+  .wxrow{ display:flex; align-items:center; gap:13px; background:var(--stub); border:1px solid var(--line); border-radius:12px; padding:11px 15px; }
+  .wxrow .ico{ width:30px; height:30px; flex:none; }
+  .wxrow .day{ width:60px; flex:none; }
+  .wxrow .day .d{ font-size:13px; color:var(--cream); font-weight:700; }
+  .wxrow .day .m{ font-size:8.5px; color:var(--mut); letter-spacing:1px; text-transform:uppercase; }
+  .wxrow .verd{ flex:1; }
+  .wxrow .verd .v{ font-size:12.5px; font-weight:700; }
+  .wxrow .verd .w{ font-size:9.5px; color:var(--mut); margin-top:2px; }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:6px; vertical-align:middle; }
+
+  .phone{ width:66mm; border-radius:26px; background:#06142A; border:1px solid var(--line); box-shadow:0 30px 70px -28px rgba(0,0,0,.75); padding:11px 11px 17px; }
+  .phone .notch{ width:34%; height:5px; background:#1a3252; border-radius:999px; margin:3px auto 11px; }
+  .fcard{ border-radius:18px; background:linear-gradient(165deg,#13457a,#0B1F3A 72%); border:1px solid rgba(93,184,236,.3); padding:15px; color:var(--cream); }
+  .fcard .fh{ display:flex; align-items:center; gap:9px; }
+  .fcard .fh img{ width:30px; height:30px; border-radius:50%; }
+  .fcard .fh .nm{ font-size:11px; font-weight:700; letter-spacing:1px; }
+  .fcard .fh .sb{ font-size:7.5px; color:var(--blue); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+  .fcard .fam{ font-family:'Big Shoulders Display',sans-serif; font-size:22px; font-weight:700; margin:13px 0 3px; text-transform:uppercase; letter-spacing:.5px; }
+  .fcard .prog{ font-size:9.5px; color:#B9D3E6; }
+  .stamps{ display:flex; gap:9px; margin:13px 0 4px; }
+  .stamp{ flex:1; aspect-ratio:1; border-radius:50%; border:1.5px dashed rgba(240,233,219,.35); display:flex; align-items:center; justify-content:center; font-size:15px; color:rgba(240,233,219,.45); }
+  .stamp.on{ border:none; background:var(--blue); color:#06131F; }
+  .stamp.goal{ border:2px solid var(--blue); color:var(--blue); font-size:11px; font-weight:700; }
+  .fcard .promo{ margin-top:13px; border-radius:10px; background:rgba(93,184,236,.12); border-left:3px solid var(--blue); padding:9px 12px; }
+  .fcard .promo .pt{ font-size:8.5px; color:var(--blue); font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+  .fcard .promo .pm{ font-size:10.5px; color:var(--cream); margin-top:2px; }
+  .fcard .flinks{ display:flex; gap:8px; margin-top:13px; }
+  .fcard .flinks div{ flex:1; text-align:center; font-size:9px; color:#B9D3E6; border:1px solid var(--line); border-radius:999px; padding:7px 0; }
+
+  /* cover */
+  .cover-photo{ position:absolute; inset:0; }
+  .cover-photo img{ width:100%; height:100%; object-fit:cover; object-position:center 55%; }
+  .cover-scrim{ position:absolute; inset:0; background:
+    radial-gradient(120% 90% at 50% 46%, rgba(5,13,26,.30) 0%, rgba(5,13,26,.72) 70%),
+    linear-gradient(180deg, rgba(5,13,26,.55) 0%, rgba(7,20,40,.70) 45%, rgba(5,13,26,.96) 100%); }
+  .cover-in{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:0 30mm; }
+  .cover-in img.logo{ width:118px; height:118px; border-radius:50%; box-shadow:0 18px 44px rgba(0,0,0,.6); }
+  .cover-in h1{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; color:var(--cream); font-size:66px; letter-spacing:4px; margin-top:22px; text-transform:uppercase; line-height:1; text-shadow:0 2px 20px rgba(0,0,0,.4); }
+  .cover-in .tagline{ font-size:12px; letter-spacing:6px; text-transform:uppercase; color:var(--blue); font-weight:600; margin-top:14px; }
+  .cover-in .sub{ font-size:21px; color:var(--cream); margin-top:24px; font-weight:300; }
+  .cover-in .qrwrap{ margin-top:34px; display:flex; flex-direction:column; align-items:center; }
+  .qrbox{ width:30mm; height:30mm; border-radius:12px; background:#FFFFFF; display:flex; align-items:center; justify-content:center; box-shadow:0 14px 34px rgba(0,0,0,.4); }
+  .cover-in .qrcap{ font-size:11px; color:var(--cream); font-weight:600; margin-top:13px; letter-spacing:1px; }
+  .cover-freq{ position:absolute; top:13mm; right:15mm; text-align:right; z-index:3; }
+  .cover-freq .k{ font-size:8.5px; letter-spacing:2.5px; color:rgba(240,233,219,.7); }
+  .cover-freq .v{ font-size:16px; font-weight:700; color:var(--blue); font-family:Georgia,serif; }
+
+  /* real card screenshot */
+  .phonereal{ width:62mm; border:9px solid #0A1A30; border-radius:30px; background:#0A1A30; box-shadow:0 30px 70px -26px rgba(0,0,0,.78); overflow:hidden; }
+  .phonereal img{ display:block; width:100%; }
+
+  .mock{ width:57mm; display:block; filter:drop-shadow(0 36px 60px rgba(0,0,0,.66)); }
+
+  /* iPhone frame (Dynamic Island already in the screenshot) */
+  .iphone{ position:relative; width:60mm; padding:7px; border-radius:46px;
+    background:linear-gradient(145deg,#3a3f48 0%,#111318 32%,#0a0c10 60%,#2b2f37 100%);
+    box-shadow:0 44px 90px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.05), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .iphone .scr{ border-radius:40px; overflow:hidden; background:#000; box-shadow:inset 0 0 0 2px rgba(0,0,0,.55); }
+  .iphone .scr img{ display:block; width:100%; }
+  .iphone::before{ content:''; position:absolute; left:-2px; top:21%; width:3px; height:13%; border-radius:2px;
+    background:linear-gradient(90deg,#000,#2b2f37); }
+  .iphone .btnR{ position:absolute; right:-2px; top:30%; width:3px; height:16%; border-radius:2px;
+    background:linear-gradient(270deg,#000,#2b2f37); }
+
+  /* play button (video) */
+  .playbtn{ display:flex; align-items:center; justify-content:center; gap:10px; background:var(--blue); color:#06131F; font-weight:700; font-size:14px; padding:13px 0; border-radius:12px; margin-top:4px; }
+
+  /* closing band (last slide) */
+  .closeband{ position:absolute; left:17mm; right:17mm; bottom:24mm; background:linear-gradient(100deg,var(--head),#0C2142); border:1px solid var(--line); border-radius:16px; padding:18px 26px; display:flex; align-items:center; justify-content:space-between; z-index:2; }
+  .closeband .cb-l{ font-family:'Big Shoulders Display',sans-serif; font-size:22px; color:var(--cream); text-transform:uppercase; letter-spacing:.5px; }
+  .closeband .cb-l span{ color:var(--blue); }
+  .closeband .cb-r{ text-align:right; }
+  .closeband .cb-r .s{ font-size:10px; letter-spacing:2px; color:var(--mut); text-transform:uppercase; }
+  .closeband .cb-r .b{ font-size:15px; color:var(--cream); font-weight:700; margin-top:3px; }
+
+  /* trio (slide 8) */
+  .centerhead{ position:absolute; top:35mm; left:17mm; right:17mm; z-index:2; }
+  .trio{ position:absolute; top:74mm; bottom:52mm; left:17mm; right:17mm; display:flex; gap:13mm; align-items:flex-start; z-index:2; }
+  .fcol{ flex:1; display:flex; flex-direction:column; align-items:flex-start; }
+  .fcol .ic{ width:52px; height:52px; border-radius:14px; background:rgba(93,184,236,.12); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .fcol h3{ font-family:'Big Shoulders Display',sans-serif; font-size:22px; font-weight:700; color:var(--cream); text-transform:uppercase; letter-spacing:.5px; margin:16px 0 8px; }
+  .fcol p{ font-size:13.5px; line-height:1.55; color:var(--body); }
+  svg{ display:block; }
+</style>
+</head>
+<body>
+
+<!-- WATERMARKS (variés par slide) -->
+<svg style="display:none">
+  <symbol id="para" viewBox="0 0 200 150"><path d="M12 54 q88 -58 176 0" fill="none" stroke="#5DB8EC" stroke-width="5"/><path d="M12 54 l24 44 M60 40 l6 54 M100 36 l0 56 M140 40 l-6 54 M188 54 l-24 44" stroke="#5DB8EC" stroke-width="2.5" fill="none"/><circle cx="100" cy="112" r="9" fill="none" stroke="#5DB8EC" stroke-width="3"/><path d="M92 120 l-10 16 M108 120 l10 16" stroke="#5DB8EC" stroke-width="3"/></symbol>
+  <symbol id="mont" viewBox="0 0 200 150"><path d="M6 134 L54 52 L86 96 L122 34 L160 90 L194 134 Z" fill="none" stroke="#5DB8EC" stroke-width="4" stroke-linejoin="round"/><path d="M122 34 L109 56 L135 56 Z" fill="#5DB8EC"/><path d="M54 52 L45 66 L63 66 Z" fill="#5DB8EC"/></symbol>
+  <symbol id="wind" viewBox="0 0 200 150"><g fill="none" stroke="#5DB8EC" stroke-width="5" stroke-linecap="round"><path d="M18 48 H138 a17 17 0 1 0 -17 -17"/><path d="M18 84 H168 a17 17 0 1 1 -17 17"/><path d="M18 120 H108 a15 15 0 1 0 -15 -15"/></g></symbol>
+  <symbol id="compass" viewBox="0 0 200 150"><circle cx="100" cy="75" r="60" fill="none" stroke="#5DB8EC" stroke-width="4"/><path d="M100 24 L116 75 L100 126 L84 75 Z" fill="none" stroke="#5DB8EC" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="75" r="5" fill="#5DB8EC"/></symbol>
+  <symbol id="cam" viewBox="0 0 200 150"><rect x="20" y="40" width="120" height="78" rx="12" fill="none" stroke="#5DB8EC" stroke-width="5"/><circle cx="80" cy="79" r="24" fill="none" stroke="#5DB8EC" stroke-width="5"/><path d="M140 66 L182 46 V112 L140 92 Z" fill="none" stroke="#5DB8EC" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+
+<!-- ===== 1. COUVERTURE ===== -->
+<section class="slide">
+  <div class="cover-photo"><img src="hero.jpg" alt=""></div>
+  <div class="cover-scrim"></div>
+  <div class="cover-freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div>
+  <div class="cover-in">
+    <img class="logo" src="logo.png" alt="">
+    <h1 class="disp">Marine Paramoteur</h1>
+    <div class="tagline">Vols en paramoteur · Cantal</div>
+    <div class="sub">Mon site et mes outils</div>
+    <div class="qrwrap">
+      <div class="qrbox">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#0B1F3A" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7M17 21v-1" stroke-linecap="round"/></svg>
+      </div>
+      <div class="qrcap">Scannez pour visiter le site</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 2. RÉSERVATION ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#para"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">La réservation</div>
+      <div class="rule"></div>
+      <h2 class="disp">Mes clients<br>réservent en ligne</h2>
+      <p class="lead">Ils choisissent leur vol en une minute. Je valide quand je veux.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Le client choisit son <b>vol</b>, sa <b>date</b> et son <b>créneau</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Je reçois un e-mail avec deux boutons&#8239;: <b>Accepter</b> ou <b>Refuser</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Il reçoit sa <b>confirmation</b>, avec l'ajout du vol à son agenda.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <div class="shot">
+        <div class="sh"><img src="logo.png" alt=""><div><div class="nm">MARINE PARAMOTEUR</div><div class="sub">Contrôle de vol</div></div></div>
+        <div class="bd">
+          <div class="eb">Demande de réservation</div>
+          <div class="tt disp">Un vol à valider</div>
+          <div class="bgrid">
+            <div><div class="k">Passager</div><div class="v">Léa Dubois</div></div>
+            <div><div class="k">Vol</div><div class="v">Paysage</div></div>
+            <div><div class="k">Date</div><div class="v">Sam. 12 avril</div></div>
+            <div><div class="k">Heure</div><div class="v b">08:30</div></div>
+          </div>
+          <div class="perf"></div>
+          <div class="btns"><span class="a">&#10003;&nbsp; Accepter le vol</span><span class="r">&#10007;&nbsp; Refuser</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 3. TABLEAU DE BORD ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#compass"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">Mon espace</div>
+      <div class="rule"></div>
+      <h2 class="disp">Mon tableau<br>de bord</h2>
+      <p class="lead">Tous mes vols à venir au même endroit, sur mon téléphone comme sur ordinateur.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>La <b>liste de mes vols</b>, jour par jour.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Je modifie une <b>heure</b> ou un <b>numéro</b> en un geste.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Installé comme une <b>application</b> sur mon téléphone.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <div class="shot">
+        <div class="sh"><img src="logo.png" alt=""><div><div class="nm">MON ESPACE</div><div class="sub">Mes vols de la semaine</div></div></div>
+        <div class="board">
+          <div class="bh"><div>Date</div><div>Heure</div><div>Client</div><div>Formule</div><div>Statut</div></div>
+          <div class="br"><div>Sam. 12 avr</div><div>08:30</div><div class="cli">Famille Rochette</div><div>Paysage</div><div><span class="pill ok">Confirmé</span></div></div>
+          <div class="br alt"><div>Sam. 12 avr</div><div>10:00</div><div class="cli">L. Dubois</div><div>Découverte</div><div><span class="pill ok">Confirmé</span></div></div>
+          <div class="br"><div>Dim. 13 avr</div><div>09:00</div><div class="cli">M. Faure</div><div>Grand Cantal</div><div><span class="pill wait">En attente</span></div></div>
+          <div class="br alt"><div>Dim. 13 avr</div><div>16:30</div><div class="cli">Famille Rochette</div><div>Découverte</div><div><span class="pill ok">Confirmé</span></div></div>
+          <div class="br"><div>Mar. 15 avr</div><div>18:00</div><div class="cli">A. Benoît</div><div>Prestige</div><div><span class="pill wait">En attente</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 4. CONDITIONS DE VOL ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#wind"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">La météo</div>
+      <div class="rule"></div>
+      <h2 class="disp">Je garde la main<br>sur la météo</h2>
+      <p class="lead">Mon site est relié à la météo en ligne et affiche les trois prochains jours.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Chaque jour, <b>j'ajuste</b> selon mon expérience.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p><b>Favorable</b>, <b>conditions limites</b> ou <b>non recommandé</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Mes clients voient la <b>tendance</b> avant de réserver.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <div class="shot">
+        <div class="sh"><img src="logo.png" alt=""><div><div class="nm">PEUT-ON VOLER&#8239;?</div><div class="sub">3 prochains jours · Aurillac</div></div></div>
+        <div class="bd">
+          <div class="wx">
+            <div class="wxrow">
+              <svg class="ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="#F2C85B"/><g stroke="#F2C85B" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/></g></svg>
+              <div class="day"><div class="d">Ven. 11</div><div class="m">Avril</div></div>
+              <div class="verd"><div class="v" style="color:var(--okt)"><span class="dot" style="background:var(--ok)"></span>Favorable</div><div class="w">Vent 9 km/h · rafales 16</div></div>
+            </div>
+            <div class="wxrow">
+              <svg class="ico" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="9" r="4" fill="#F2C85B"/><path d="M6 17h11a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1.2A3.8 3.8 0 0 0 6 17z" fill="#B9C6D6"/></svg>
+              <div class="day"><div class="d">Sam. 12</div><div class="m">Avril</div></div>
+              <div class="verd"><div class="v" style="color:var(--midt)"><span class="dot" style="background:var(--mid)"></span>Conditions limites</div><div class="w">Vent 22 km/h · rafales 31</div></div>
+            </div>
+            <div class="wxrow">
+              <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M6 15h11a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6-1.2A3.8 3.8 0 0 0 6 15z" fill="#8295A8"/><g stroke="#5DB8EC" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 2.5M12 18l-1 2.5M16 18l-1 2.5"/></g></svg>
+              <div class="day"><div class="d">Dim. 13</div><div class="m">Avril</div></div>
+              <div class="verd"><div class="v" style="color:var(--not)"><span class="dot" style="background:var(--no)"></span>Non recommandé</div><div class="w">Vent 38 km/h · pluie</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 5. REPROGRAMMATION ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#mont"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">Trois jours avant</div>
+      <div class="rule"></div>
+      <h2 class="disp">La reprogrammation<br>météo</h2>
+      <p class="lead">Trois jours avant chaque vol, mon site me rappelle de vérifier la météo.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Si les conditions sont bonnes, le vol est <b>maintenu</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Si la météo ne passe pas, <b>un clic suffit</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Mon client reçoit un e-mail pour choisir une <b>nouvelle date</b>, sans frais.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <div class="shot">
+        <div class="sh"><img src="logo.png" alt=""><div><div class="nm">MARINE PARAMOTEUR</div><div class="sub">Carte d'embarquement</div></div></div>
+        <div class="bd">
+          <div class="eb" style="color:var(--midt)">Vol à reprogrammer</div>
+          <div class="tt disp">Replanifions votre vol</div>
+          <p style="font-size:13px;line-height:1.6;color:#C9D7E0;margin:10px 0 2px;">La météo ne permet pas de voler à la date prévue. Choisissez un nouveau créneau, c'est offert.</p>
+          <div class="bgrid" style="grid-template-columns:1fr 1fr;">
+            <div><div class="k">Vol prévu</div><div class="v">Dim. 13 avril · 09:00</div></div>
+            <div><div class="k">Formule</div><div class="v b">Grand Cantal</div></div>
+          </div>
+          <div class="perf"></div>
+          <div class="btns"><span class="a">Choisir une nouvelle date</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 6. VIDÉO SOUVENIR ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#cam"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">La vidéo souvenir</div>
+      <div class="rule"></div>
+      <h2 class="disp">Repartir avec<br>son vol</h2>
+      <p class="lead">Chaque vol peut être filmé. Je dépose la vidéo, mon client la retrouve en privé.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Le vol est filmé en <b>caméra embarquée</b>.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Une fois montée, je <b>dépose la vidéo</b> en un geste.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Chaque client reçoit <b>la sienne</b>, en privé, identifiée à sa réservation.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <div class="shot">
+        <div class="sh"><img src="logo.png" alt=""><div><div class="nm">MARINE PARAMOTEUR</div><div class="sub">Votre souvenir</div></div></div>
+        <div class="bd">
+          <div class="eb">Votre vidéo</div>
+          <div class="tt disp">Votre vidéo est prête</div>
+          <p style="font-size:13px;line-height:1.6;color:#C9D7E0;margin:10px 0 2px;">Votre vol au-dessus du Cantal vous attend. Elle n'est accessible qu'avec votre lien personnel.</p>
+          <div class="bgrid" style="grid-template-columns:1fr 1fr;">
+            <div><div class="k">Passager</div><div class="v">Léa Dubois</div></div>
+            <div><div class="k">Vol</div><div class="v b">Paysage · 12 avril</div></div>
+          </div>
+          <div class="perf"></div>
+          <div class="playbtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="#06131F"><path d="M7 5v14l12-7z"/></svg> Voir ma vidéo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 7. FIDÈLE — LA CARTE ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#mont"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="row">
+    <div class="txt">
+      <div class="eyebrow">Mon programme de fidélité</div>
+      <div class="rule"></div>
+      <h2 class="disp">Fidèle</h2>
+      <p class="lead">Une carte de fidélité sur le téléphone de chaque passager. Sans application à installer.</p>
+      <div class="ticks">
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Le client scanne, entre son prénom et son numéro&#8239;: sa carte apparaît.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>À chaque vol, j'ajoute un <b>tampon</b> à son nom.</p></div>
+        <div class="tick"><span class="ck"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg></span><p>Même nom de famille, même carte&#8239;: un vol <b>Paysage à moitié prix</b> au bout de 3 passages.</p></div>
+      </div>
+    </div>
+    <div class="vis">
+      <svg class="mock" viewBox="0 0 400 774" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <defs>
+          <clipPath id="scr"><rect x="13" y="13" width="374" height="748" rx="58"/></clipPath>
+          <linearGradient id="rail" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#43484f"/><stop offset=".22" stop-color="#15181d"/><stop offset=".5" stop-color="#0a0c0f"/><stop offset=".8" stop-color="#15181d"/><stop offset="1" stop-color="#363b42"/>
+          </linearGradient>
+        </defs>
+        <rect x="-3" y="158" width="4" height="30" rx="2" fill="#20242b"/>
+        <rect x="-4" y="212" width="5" height="54" rx="2.5" fill="#20242b"/>
+        <rect x="-4" y="284" width="5" height="54" rx="2.5" fill="#20242b"/>
+        <rect x="399" y="238" width="5" height="82" rx="2.5" fill="#20242b"/>
+        <rect x="0" y="0" width="400" height="774" rx="70" fill="url(#rail)"/>
+        <rect x="5.5" y="5.5" width="389" height="763" rx="65" fill="#05070a"/>
+        <g clip-path="url(#scr)"><image xlink:href="carte-fidele.jpg" x="13" y="13" width="374" height="748" preserveAspectRatio="xMidYMid slice"/></g>
+        <rect x="13" y="13" width="374" height="748" rx="58" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><div class="barcode"></div></div>
+</section>
+
+<!-- ===== 8. FIDÈLE — GARDER LE CONTACT ===== -->
+<section class="slide">
+  <div class="frame"></div>
+  <svg class="wm"><use href="#compass"/></svg>
+  <div class="brand"><div class="l"><img src="logo.png" alt=""><span class="nm">MARINE PARAMOTEUR</span></div><div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div></div>
+  <div class="centerhead">
+    <div class="eyebrow">Fidèle</div>
+    <div class="rule"></div>
+    <h2 class="disp" style="font-family:'Big Shoulders Display',sans-serif;font-weight:700;color:var(--cream);font-size:42px;text-transform:uppercase;letter-spacing:.6px;">Garder le contact, simplement</h2>
+  </div>
+  <div class="trio">
+    <div class="fcol">
+      <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H7l-3 3z"/></svg></div>
+      <h3 class="disp">Relances clients</h3>
+      <p>Par SMS ou par e-mail&#8239;: une offre de saison, une promo, une place de dernière minute, envoyée à toute ma clientèle en un clic.</p>
+    </div>
+    <div class="fcol">
+      <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M18 8.5v5M15.5 11h5"/></svg></div>
+      <h3 class="disp">Le parrainage</h3>
+      <p>Chaque passager invite un proche, avec un avantage offert des deux côtés. Mes clients deviennent mes ambassadeurs.</p>
+    </div>
+    <div class="fcol">
+      <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15l6-6"/><path d="M8 9h-.5a3.5 3.5 0 0 0 0 7H9"/><path d="M15 15h.5a3.5 3.5 0 0 0 0-7H15"/></svg></div>
+      <h3 class="disp">Mes liens</h3>
+      <p>Mon site et mon Instagram directement sur la carte&#8239;: un passage de plus vers mon univers, à chaque ouverture.</p>
+    </div>
+  </div>
+  <div class="closeband">
+    <div class="cb-l">Un site, une carte, <span>des souvenirs.</span></div>
+    <div class="cb-r"><div class="s">Réservez votre vol</div><div class="b">marineparamoteur.fr · 06 67 53 73 35</div></div>
+  </div>
+  <div class="foot"><span class="c">Marine Paramoteur · Aérodrome d'Aurillac · Cantal</span><div class="barcode"></div></div>
+</section>
+
+</body>
+</html>

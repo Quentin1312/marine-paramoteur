@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Marine Paramoteur — Guide côté Steeve</title>
+<link rel="stylesheet" href="fonts/local-fonts.css">
+<style>
+  :root{
+    --navy:#0B1F3A; --deep:#050D1A; --head:#11284A; --blue:#5DB8EC;
+    --cream:#F0E9DB; --mut:#8CA7C2; --body:#C8D6E2; --line:rgba(93,184,236,.22);
+    --card:#0E2544; --stub:#09182E;
+    --ok:#3ECb8C; --mid:#E6AE55; --no:#EE7E66;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  @page{ size:A4 portrait; margin:0; }
+  html,body{ background:var(--deep); }
+  body{ font-family:'Public Sans',system-ui,Arial,sans-serif; color:var(--body); }
+  .disp{ font-family:'Big Shoulders Display','Public Sans',sans-serif; }
+
+  .page{
+    position:relative; width:210mm; height:297mm; overflow:hidden; padding:16mm 16mm 14mm;
+    background:linear-gradient(170deg,#113059 0%,var(--navy) 44%,var(--deep) 100%);
+    page-break-after:always;
+  }
+  .page:last-child{ page-break-after:auto; }
+  .frame{ position:absolute; inset:7mm; border:1px solid var(--line); border-radius:14px; pointer-events:none; }
+
+  .top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:9mm; }
+  .top .l{ display:flex; align-items:center; gap:12px; }
+  .top .l img{ width:42px; height:42px; border-radius:50%; }
+  .top .l .nm{ font-size:13px; letter-spacing:3px; color:var(--cream); font-weight:700; }
+  .top .l .sb{ font-size:9px; letter-spacing:2px; color:var(--blue); text-transform:uppercase; margin-top:3px; }
+  .top .freq{ text-align:right; }
+  .top .freq .k{ font-size:8px; letter-spacing:2px; color:var(--mut); }
+  .top .freq .v{ font-size:14px; font-weight:700; color:var(--blue); font-family:Georgia,serif; margin-top:2px; }
+
+  .hgroup{ margin-bottom:7mm; }
+  .hgroup .eyebrow{ font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--blue); font-weight:600; }
+  .hgroup h1{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; color:var(--cream); font-size:40px; line-height:1; text-transform:uppercase; letter-spacing:.5px; margin-top:7px; }
+  .hgroup p{ font-size:12.5px; color:var(--body); margin-top:9px; max-width:150mm; line-height:1.55; }
+
+  .sec{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px 18px 16px; margin-bottom:11px; }
+  .sec .sh{ display:flex; align-items:center; gap:12px; margin-bottom:11px; }
+  .sec .num{ width:30px; height:30px; flex:none; border-radius:9px; background:var(--blue); color:#06131F; font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; }
+  .sec h2{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; color:var(--cream); font-size:21px; text-transform:uppercase; letter-spacing:.4px; }
+  .sec .intro{ font-size:12px; color:var(--mut); margin:-4px 0 11px 42px; line-height:1.5; }
+  ol.steps{ list-style:none; margin:0 0 0 42px; display:flex; flex-direction:column; gap:8px; counter-reset:s; }
+  ol.steps li{ position:relative; padding-left:22px; font-size:12.5px; line-height:1.5; color:var(--body); counter-increment:s; }
+  ol.steps li::before{ content:counter(s); position:absolute; left:0; top:1px; width:15px; height:15px; border-radius:50%; background:rgba(93,184,236,.16); color:var(--blue); font-size:9px; font-weight:700; display:flex; align-items:center; justify-content:center; font-family:Arial,sans-serif; }
+  ol.steps li b{ color:var(--cream); font-weight:700; }
+  .tag{ display:inline-block; font-size:10px; font-weight:700; padding:2px 8px; border-radius:999px; font-family:Arial,sans-serif; }
+  .tag.ok{ color:var(--ok); background:rgba(62,203,140,.14); }
+  .tag.no{ color:var(--no); background:rgba(238,126,102,.14); }
+  .note{ margin:10px 0 0 42px; font-size:11px; color:var(--mut); line-height:1.5; border-left:2px solid var(--line); padding-left:11px; }
+  .note b{ color:var(--blue); }
+  code.k{ font-family:Georgia,serif; color:var(--blue); background:rgba(93,184,236,.1); border:1px solid var(--line); border-radius:6px; padding:1px 7px; font-size:12px; letter-spacing:1px; }
+
+  .foot{ position:absolute; bottom:9mm; left:16mm; right:16mm; display:flex; justify-content:space-between; align-items:center; font-size:9px; color:var(--mut); letter-spacing:.4px; }
+  .barcode{ width:96px; height:16px; background:repeating-linear-gradient(90deg, var(--cream) 0 2px, transparent 2px 4px, var(--cream) 4px 5px, transparent 5px 9px, var(--cream) 9px 12px, transparent 12px 14px); opacity:.8; }
+
+  .checklist{ background:linear-gradient(120deg,var(--head),#0C2142); border:1px solid var(--line); border-radius:14px; padding:16px 20px; }
+  .checklist h2{ font-family:'Big Shoulders Display',sans-serif; font-weight:700; color:var(--cream); font-size:22px; text-transform:uppercase; letter-spacing:.4px; margin-bottom:11px; }
+  .checklist ul{ list-style:none; display:flex; flex-direction:column; gap:9px; }
+  .checklist li{ position:relative; padding-left:26px; font-size:12.5px; line-height:1.45; color:var(--body); }
+  .checklist li svg{ position:absolute; left:0; top:1px; }
+  .checklist li b{ color:var(--cream); }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE 1 ===== -->
+<section class="page">
+  <div class="frame"></div>
+  <div class="top">
+    <div class="l"><img src="logo.png" alt=""><div><div class="nm">MARINE PARAMOTEUR</div><div class="sb">Guide d'utilisation · côté Steeve</div></div></div>
+    <div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div>
+  </div>
+
+  <div class="hgroup">
+    <div class="eyebrow">Comment ça marche, concrètement</div>
+    <h1 class="disp">Ton site,<br>au quotidien</h1>
+    <p>Tout se pilote depuis ton téléphone. Pas de logiciel à installer&#8239;: tu reçois des e-mails, tu cliques, et le reste se fait tout seul. Voici les cinq choses à savoir.</p>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><div class="num">1</div><h2>Les réservations</h2></div>
+    <div class="intro">Un client réserve en ligne. Toi, tu valides d'un clic.</div>
+    <ol class="steps">
+      <li>Le client choisit son vol, sa date et son créneau sur le site.</li>
+      <li>Tu reçois un <b>e-mail</b> avec tous ses détails et deux boutons.</li>
+      <li>Tu cliques <span class="tag ok">Accepter le vol</span> ou <span class="tag no">Refuser</span>.</li>
+      <li>Le client est <b>prévenu automatiquement</b>&#8239;: confirmation, ou proposition de reprogrammer.</li>
+    </ol>
+    <div class="note">Rien à rédiger de ton côté. Les e-mails au client partent tout seuls.</div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><div class="num">2</div><h2>Ton espace</h2></div>
+    <div class="intro">Le tableau de tous tes vols à venir, comme une application.</div>
+    <ol class="steps">
+      <li>Ouvre le <b>lien de ton espace</b> (je te le donne) et entre ton <b>code</b>.</li>
+      <li>Tu vois la <b>liste de tes vols</b> jour par jour&#8239;: date, heure, client, formule, statut.</li>
+      <li>Tu peux <b>modifier une heure</b> ou un <b>numéro</b> directement.</li>
+      <li>Sur iPhone&#8239;: <b>Partager → Sur l'écran d'accueil</b> pour l'installer comme une appli.</li>
+    </ol>
+    <div class="note">Garde ton code pour toi&#8239;: c'est la clé de ton espace.</div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><div class="num">3</div><h2>La météo</h2></div>
+    <div class="intro">C'est toi qui as le dernier mot sur les conditions de vol.</div>
+    <ol class="steps">
+      <li>Chaque jour, dans ton espace, tu règles les <b>3 prochains jours</b>.</li>
+      <li>Pour chaque jour&#8239;: <b>Favorable</b>, <b>Conditions limites</b> ou <b>Non recommandé</b>.</li>
+      <li>Tes clients voient cette tendance sur le site <b>avant de réserver</b>.</li>
+      <li><b>3 jours avant</b> chaque vol, tu reçois un rappel pour re-vérifier la météo.</li>
+      <li>Si ça ne passe pas, <b>un clic</b> envoie au client un e-mail pour choisir une nouvelle date, <b>sans frais</b>.</li>
+    </ol>
+  </div>
+
+  <div class="foot"><span>Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><span class="barcode"></span></div>
+</section>
+
+<!-- ===== PAGE 2 ===== -->
+<section class="page">
+  <div class="frame"></div>
+  <div class="top">
+    <div class="l"><img src="logo.png" alt=""><div><div class="nm">MARINE PARAMOTEUR</div><div class="sb">Guide d'utilisation · côté Steeve</div></div></div>
+    <div class="freq"><div class="k">FRÉQUENCE</div><div class="v">121.500</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><div class="num">4</div><h2>Les vidéos souvenir</h2></div>
+    <div class="intro">Déposer une vidéo = un simple fichier à glisser. Le client la reçoit tout seul.</div>
+    <ol class="steps">
+      <li>Quand tu acceptes un vol, l'e-mail te donne un <b>code vidéo</b> (ex. <code class="k">01531B</code>).</li>
+      <li>Tu filmes le vol, tu le montes comme tu veux.</li>
+      <li>Tu <b>renommes le fichier</b> en commençant par ce code (ex. <code class="k">01531B.mp4</code>).</li>
+      <li>Tu le déposes dans le dossier Drive <b>« Marine Paramoteur - Videos a envoyer »</b>.</li>
+      <li>Dans les <b>15 minutes</b>, le client reçoit un e-mail avec un <b>lien privé</b> vers sa vidéo.</li>
+    </ol>
+    <div class="note">Le code relie la vidéo au bon client. Tant que le nom du fichier commence par le code, tu peux ajouter ce que tu veux après (ex. <b>01531B-lea.mp4</b>). Une fois envoyée, la vidéo part dans le dossier « envoyées ».</div>
+  </div>
+
+  <div class="sec">
+    <div class="sh"><div class="num">5</div><h2>La fidélité</h2></div>
+    <div class="intro">Une carte sur le téléphone de chaque passager, sans appli.</div>
+    <ol class="steps">
+      <li>Le client scanne le QR, entre son prénom et son numéro&#8239;: sa carte apparaît.</li>
+      <li>À chaque vol, tu <b>ajoutes un tampon</b> à son nom.</li>
+      <li>Même nom de famille = même carte&#8239;: au bout de <b>3 passages</b>, un vol Paysage à moitié prix.</li>
+      <li>Tu peux <b>relancer</b> toute ta clientèle (SMS ou e-mail) pour une offre ou une place de dernière minute.</li>
+    </ol>
+  </div>
+
+  <div class="checklist">
+    <h2>Ton réflexe de chaque jour</h2>
+    <ul>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>Je règle la <b>météo des 3 prochains jours</b> dans mon espace.</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>Je réponds aux <b>demandes de réservation</b> (Accepter / Refuser).</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>Après un vol filmé, je <b>dépose la vidéo</b> nommée par son code.</li>
+      <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5DB8EC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>À chaque passage, j'<b>ajoute un tampon</b> sur la carte du client.</li>
+    </ul>
+  </div>
+
+  <div class="foot"><span>Marine Paramoteur · Aérodrome d'Aurillac · Cantal · 06 67 53 73 35</span><span class="barcode"></span></div>
+</section>
+
+</body>
+</html>
