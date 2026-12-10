@@ -549,6 +549,9 @@ document.addEventListener('DOMContentLoaded', async function() {
     var pv=document.getElementById("mpMqPrev"), nx=document.getElementById("mpMqNext");
     if(pv) pv.addEventListener("click", function(){ snap(-1); });
     if(nx) nx.addEventListener("click", function(){ snap(1); });
+    var _tsx=null;
+    mask.addEventListener("touchstart",function(e){ _tsx=e.touches[0].clientX; },{passive:true});
+    mask.addEventListener("touchend",function(e){ if(_tsx===null) return; var dx=e.changedTouches[0].clientX-_tsx; if(Math.abs(dx)>28){ snap(dx<0?1:-1); } _tsx=null; },{passive:true});
     function frame(){
       if(target!==null){
         rot += (target-rot)*0.1;
